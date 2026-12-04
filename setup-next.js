@@ -22,10 +22,6 @@ const NODE_MAJOR = 26;
 // Node.js release index, the list mise's Node plugin reads versions from.
 const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
-// The installed Biome's manifest, read so biome.json's $schema matches the
-// version in node_modules rather than the one create-next-app pins.
-const BIOME_PACKAGE_PATH = "node_modules/@biomejs/biome/package.json";
-
 const STANDALONE_SVG_FILES = "**/*.svg";
 
 const SETUP_CONFIG = {
@@ -57,11 +53,6 @@ const SETUP_CONFIG = {
 	// JSON file modifications
 	jsonModifications: {
 		"biome.json": (config) => {
-			const biomeVersion = JSON.parse(
-				fs.readFileSync(BIOME_PACKAGE_PATH, "utf8"),
-			).version;
-			config.$schema = `https://biomejs.dev/schemas/${biomeVersion}/schema.json`;
-
 			// Update formatter settings
 			config.formatter = {
 				...config.formatter,
@@ -72,10 +63,6 @@ const SETUP_CONFIG = {
 			if (!config.files.includes.includes("!.claude")) {
 				config.files.includes.push("!.claude");
 			}
-
-			// preset replaces the boolean recommended, deprecated since Biome 2.5
-			delete config.linter.rules.recommended;
-			config.linter.rules.preset = "recommended";
 
 			// Allow multiple beforeEach/afterEach hooks per describe so each
 			// hook can stay single-concern (see docs/TESTING.md).
@@ -509,8 +496,14 @@ if (isDryRun) {
 }
 console.log();
 
-// Step 3: Modify JSON config files
+// Step 3: Modify JSON config files. biome.json is first migrated to the
+// installed Biome, since create-next-app writes it for the older one it pins.
 console.log("⚙️  Modifying JSON config files...");
+if (fs.existsSync("biome.json")) {
+	safeExecCommand("npx biome migrate --write", "Migrated biome.json");
+} else {
+	console.log("⚠️  biome.json not found, skipping migration");
+}
 Object.entries(SETUP_CONFIG.jsonModifications).forEach(
 	([filePath, modifyFn]) => {
 		const fileName = filePath.split("/").pop();
