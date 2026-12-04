@@ -209,7 +209,7 @@ What it does:
 - Installs Vitest + Testing Library for unit/component testing
 - Installs Prettier with tab-based config for MD/HTML only
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
-- Updates biome.json to use tabs and add property sorting
+- Updates biome.json to use tabs and add CSS property sorting
 - Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
 

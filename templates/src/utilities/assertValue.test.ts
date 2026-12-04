@@ -16,8 +16,8 @@ describe("assertValue()", () => {
 	});
 
 	describe("without a value", () => {
-		it("throws the error message", () => {
-			expect(() => assertValue(undefined, "Sandwich missing")).toThrowError(
+		it("throws an error with the message", () => {
+			expect(() => assertValue(undefined, "Sandwich missing")).toThrow(
 				"Sandwich missing",
 			);
 		});
