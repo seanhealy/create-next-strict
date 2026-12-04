@@ -9,6 +9,11 @@
 			"Bash(npm run build)",
 			"Bash(npm list)"
 		],
-		"ask": ["Bash(npm run db:push *)", "Bash(npm run db:migrate *)"]
+		"ask": [
+			"Bash(npm run db:push *)",
+			"Bash(npm run db:migrate *)",
+			"Bash(npx drizzle-kit push *)",
+			"Bash(npx drizzle-kit migrate *)"
+		]
 	}
 }
