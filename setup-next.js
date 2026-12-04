@@ -169,16 +169,6 @@ import path from "node:path";
 const scriptDir = path.dirname(new URL(import.meta.url).pathname);
 const templatesDir = path.join(scriptDir, SETUP_CONFIG.templatesDir);
 
-// Add a biome.json override unless one already covers its globs, so re-running
-// on an existing project doesn't stack duplicates.
-function addOverride(config, override) {
-	config.overrides ??= [];
-	const exists = config.overrides.some((existing) =>
-		override.includes.every((glob) => existing.includes?.includes(glob)),
-	);
-	if (!exists) config.overrides.push(override);
-}
-
 // Recursively walk a directory and return all file paths (relative to root)
 function walkDir(dir, root = dir) {
 	const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -192,6 +182,16 @@ function walkDir(dir, root = dir) {
 		}
 	}
 	return files;
+}
+
+// Add a biome.json override unless one for the same files is already there,
+// so running setup again on a project doesn't stack duplicates.
+function addOverride(config, override) {
+	config.overrides ??= [];
+	const exists = config.overrides.some((existing) =>
+		override.includes.every((glob) => existing.includes?.includes(glob)),
+	);
+	if (!exists) config.overrides.push(override);
 }
 
 // Find the newest release of NODE_MAJOR. The index lists releases newest
