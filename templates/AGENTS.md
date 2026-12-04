@@ -21,11 +21,19 @@ src/
 ├── app/
 │   ├── layout.tsx
 │   ├── page.tsx
-│   ├── components/   # Global, reusable components
 │   ├── dashboard/
 │   │   ├── page.tsx
-│   │   └── components/ # Components scoped to /dashboard
+│   │   └── _components/  # Components used only by /dashboard
+│   │       └── <Name>/
+│   │           ├── index.ts      # Re-exports only
+│   │           ├── <Name>.tsx
+│   │           └── <Name>.test.tsx
 │   └── ...
+├── components/       # Shared components, outside the router
+│   └── <Name>/
+│       ├── index.ts      # Re-exports only
+│       ├── <Name>.tsx
+│       └── <Name>.test.tsx
 ├── db/
 │   ├── index.ts          # Drizzle client + Neon connection
 │   ├── schema.ts         # Table definitions
@@ -40,11 +48,13 @@ src/
 - Use **design system patterns** — build a consistent library of reusable,
   composable UI components with clear props interfaces rather than one-off
   inline markup.
-- **Global components** shared across multiple pages go in
-  `src/app/components/`.
-- **Scoped components** that are only relevant to a single page or parent
-  component go in a `components/` directory colocated with that page or
-  component.
+- **Shared components** used by more than one page go in
+  `src/components/<Name>/`, outside `src/app`.
+- **Scoped components** used by only one page or one parent component go in a
+  `_components/` folder colocated with it inside `src/app`. The underscore
+  prefix makes it a Next.js private folder, which keeps it out of routing.
+- **One folder per component.** The component lives in `<Name>.tsx` with its
+  test beside it, and `index.ts` only re-exports it.
 
 ## Database & Repository Pattern
 
