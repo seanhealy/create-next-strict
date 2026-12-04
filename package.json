@@ -42,10 +42,6 @@
 		"test:clean": "rm -rf test-app",
 		"verify": "npm run test && npm run lint:fix"
 	},
-	"volta": {
-		"node": "24.10.0",
-		"npm": "11.6.2"
-	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.7",
 		"prettier": "^3.8.1"

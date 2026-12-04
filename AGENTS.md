@@ -130,7 +130,7 @@ or real credentials. Use `.env.example` with placeholder values only.
 `create-next-strict` is a single-script CLI tool (`setup-next.js`) that wraps
 Create Next App to scaffold Next.js projects with opinionated strict defaults:
 Biome linting/formatting, Drizzle ORM + Neon PostgreSQL, Vitest + Testing
-Library, Prettier for markdown/HTML, Volta for Node version pinning, and Zed
+Library, Prettier for markdown/HTML, mise for Node version pinning, and Zed
 editor settings.
 
 The script also generates an `AGENTS.md` file (symlinked as `CLAUDE.md` and

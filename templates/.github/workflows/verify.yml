@@ -17,7 +17,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version-file: "package.json"
+          # Keep in step with mise.toml.
+          node-version: 26.14.0
           cache: "npm"
 
       - name: Install dependencies

@@ -33,6 +33,7 @@ const SETUP_CONFIG = {
 		"@testing-library/react": "latest",
 		"@testing-library/user-event": "latest",
 		"@testing-library/jest-dom": "latest",
+		"@types/node": "^26",
 	},
 
 	// Directory containing template files to copy into the project.
@@ -118,11 +119,6 @@ const SETUP_CONFIG = {
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";
 
-			// Update volta configuration
-			if (!packageJson.volta) packageJson.volta = {};
-			packageJson.volta.node = "24.10.0";
-			packageJson.volta.npm = "11.6.2";
-
 			return packageJson;
 		},
 	},
@@ -182,7 +178,7 @@ What it does:
 - Installs Prettier with tab-based config for MD/HTML only
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
 - Updates biome.json to use tabs and add property sorting
-- Adds Volta to manage node/npm versions
+- Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
 
 Usage:
