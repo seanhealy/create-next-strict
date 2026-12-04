@@ -38,6 +38,8 @@ const DATABASE_CLIENT_IMPORTS = [
 	"../**/db/index",
 ];
 
+const AGENTS_FILES = "**/AGENTS.md";
+
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
@@ -48,7 +50,6 @@ const SETUP_CONFIG = {
 
 	// NPM packages to install (dev dependencies)
 	devPackages: {
-		prettier: "latest",
 		"drizzle-kit": "latest",
 		vitest: "latest",
 		jsdom: "latest",
@@ -74,8 +75,14 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
-			// Prettier formats Markdown (see .prettierrc.cjs)
-			config.markdown = { formatter: { enabled: false } };
+			config.markdown = { formatter: { proseWrap: "always" } };
+
+			// AGENTS.md keeps its line breaks as written, so blocks other tools
+			// write into it stay as they wrote them.
+			addOverride(config, {
+				includes: [AGENTS_FILES],
+				markdown: { formatter: { proseWrap: "preserve" } },
+			});
 
 			if (!config.files.includes.includes("!.claude")) {
 				config.files.includes.push("!.claude");
@@ -127,12 +134,9 @@ const SETUP_CONFIG = {
 		"package.json": (packageJson) => {
 			// Update scripts
 			if (!packageJson.scripts) packageJson.scripts = {};
-			packageJson.scripts["prettier:check"] = "prettier --check --cache .";
-			packageJson.scripts["prettier:fix"] = "prettier --write --cache .";
-			packageJson.scripts.lint = "biome check && npm run prettier:check";
+			packageJson.scripts.lint = "biome check";
 			packageJson.scripts.format = "biome check --write";
-			packageJson.scripts["lint:fix"] =
-				"biome check --write && npm run prettier:fix";
+			packageJson.scripts["lint:fix"] = "biome check --write";
 			packageJson.scripts["db:generate"] = "drizzle-kit generate";
 			packageJson.scripts["db:migrate"] = "drizzle-kit migrate";
 			packageJson.scripts["db:push"] = "drizzle-kit push";
@@ -236,9 +240,8 @@ What it does:
 - Scaffolds a Next.js project: TypeScript, Biome, React Compiler,
   CSS Modules, src/ directory, App Router
 - Installs Vitest + Testing Library for unit/component testing
-- Installs Prettier with tab-based config for MD/HTML only
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
-- Updates biome.json to use tabs and add property sorting
+- Updates biome.json to use tabs, format Markdown and add property sorting
 - Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
 

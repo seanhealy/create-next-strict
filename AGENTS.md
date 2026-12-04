@@ -130,8 +130,7 @@ or real credentials. Use `.env.example` with placeholder values only.
 `create-next-strict` is a single-script CLI tool (`setup-next.js`) that wraps
 Create Next App to scaffold Next.js projects with opinionated strict defaults:
 Biome linting/formatting, Drizzle ORM + Neon PostgreSQL, Vitest + Testing
-Library, Prettier for markdown/HTML, mise for Node version pinning, and Zed
-editor settings.
+Library, mise for Node version pinning, and Zed editor settings.
 
 The script also generates an `AGENTS.md` file (symlinked as `CLAUDE.md` and
 `.github/copilot-instructions.md`) inside scaffolded projects.
@@ -154,7 +153,7 @@ npm run verify     # Dry-run test + lint:fix — run before every commit
 npm test           # Dry-run setup (no writes, no scaffold) — fast sanity check
 npm run test:seed  # Real end-to-end scaffold into ./test-app (slow; runs create-next-app)
 npm run test:clean # Remove ./test-app
-npm run lint:fix   # Biome + Prettier auto-fix
+npm run lint:fix   # Biome auto-fix
 ```
 
 `npm run verify` is the standard pre-commit check for **this** repo (dry-run
@@ -205,7 +204,9 @@ its own checks.
 ## Conventions Enforced in Generated Projects
 
 - Tabs (not spaces), 80-column line width
-- Biome for JS/TS/CSS/JSON/YAML; Prettier only for markdown/HTML
+- Biome for JS/TS/CSS/JSON/YAML/Markdown (Markdown wrapped at 80 columns,
+  except `AGENTS.md`, which keeps its line breaks as written); HTML left
+  unformatted
 - Biome installed at latest, and `biome.json` brought up to it by
   `biome migrate`; `next` + `react` lint domains on (from create-next-app);
   `noDuplicateTestHooks` off (so single-concern `beforeEach` hooks are allowed —
