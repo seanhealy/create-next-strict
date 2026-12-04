@@ -14,7 +14,7 @@ and customized with `setup-next.js` using the following choices:
 | Router               | App Router                                                                      |
 | Import alias         | `@/*`                                                                           |
 | Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
-| ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
+| ORM                  | [Drizzle ORM](https://orm.drizzle.team/) 1.0 release candidate                  |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Formatter (MD/HTML)  | [Prettier](https://prettier.io/) (tabs, 80 col)                                 |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |

@@ -213,8 +213,9 @@ its own checks.
 - Function declarations for components (not arrow functions)
 - Vitest + Testing Library for unit/component tests
 - Repository pattern for database access (`src/db/repositories/`)
-- Drizzle uses `neon-serverless` + `Pool` (transactions supported, unlike the
-  HTTP driver)
+- Drizzle 1.0 release candidate (`rc` tag), on `neon-serverless` + `Pool`
+  (transactions supported, unlike the HTTP driver); relations in
+  `src/db/relations.ts` via `defineRelations`
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
   works for `db:generate` / `db:migrate` out of the box
 - Import alias `@/*` → `src/*`
