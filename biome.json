@@ -27,9 +27,19 @@
 	},
 	"markdown": {
 		"formatter": {
-			"enabled": false
+			"proseWrap": "always"
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["**/AGENTS.md"],
+			"markdown": {
+				"formatter": {
+					"proseWrap": "preserve"
+				}
+			}
+		}
+	],
 	"assist": {
 		"enabled": true,
 		"actions": {
