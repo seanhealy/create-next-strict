@@ -133,8 +133,9 @@ Biome linting/formatting, Drizzle ORM + Neon PostgreSQL, Vitest + Testing
 Library, Prettier for markdown/HTML, mise for Node version pinning, and Zed
 editor settings.
 
-The script also generates an `AGENTS.md` file (symlinked as `CLAUDE.md` and
-`.github/copilot-instructions.md`) inside scaffolded projects.
+The script also appends its guidance to the `AGENTS.md` that create-next-app
+writes (symlinked as `CLAUDE.md` and `.github/copilot-instructions.md`) inside
+scaffolded projects.
 
 ## Running the Tool
 
@@ -195,7 +196,7 @@ rather than replace).
 | Modify JSON that create-next-app produces     | Add a function under `SETUP_CONFIG.jsonModifications`      |
 | Add a new symlink                             | `SETUP_CONFIG.symlinks` (target → array of link paths)     |
 | Change the Node major                         | `NODE_MAJOR` in `setup-next.js`                            |
-| Update agent guidance for scaffolded projects | Edit `templates/AGENTS.md`                                 |
+| Update agent guidance for scaffolded projects | Edit `templates/AGENTS.append.md`                          |
 | Update testing guidance                       | Edit `templates/docs/TESTING.md`                           |
 
 After any change, run `npm run test:seed` and then

@@ -2,13 +2,24 @@ import { describe, expect, it } from "vitest";
 
 import { assertValue } from "./assertValue";
 
-describe("assertValue", () => {
-	it("should return the value if it is not undefined", () => {
-		const value = "value";
-		expect(assertValue(value, "error")).toBe(value);
+describe("assertValue()", () => {
+	describe("with a value", () => {
+		it("returns the value", () => {
+			expect(assertValue("sandwich", "Sandwich missing")).toBe("sandwich");
+		});
 	});
 
-	it("should throw an error if the value is undefined", () => {
-		expect(() => assertValue(undefined, "error")).toThrowError("error");
+	describe("with a falsy value", () => {
+		it("returns the value", () => {
+			expect(assertValue(0, "Count missing")).toBe(0);
+		});
+	});
+
+	describe("without a value", () => {
+		it("throws the error message", () => {
+			expect(() => assertValue(undefined, "Sandwich missing")).toThrowError(
+				"Sandwich missing",
+			);
+		});
 	});
 });

@@ -2,3 +2,6 @@
 .claude/worktrees/
 .claude/plans/
 .claude/settings.local.json
+
+# env example (placeholders only, safe to commit)
+!.env.example
