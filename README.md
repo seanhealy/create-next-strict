@@ -14,7 +14,7 @@ Scaffold a Next.js project with opinionated strict defaults in one command.
 | Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
 | React Compiler       | Enabled                                                                         |
-| Node version manager | [Volta](https://volta.sh/)                                                      |
+| Node version manager | [mise](https://mise.jdx.dev/)                                                   |
 | Editor               | [Zed](https://zed.dev/) settings included                                       |
 | Indentation          | Tabs, 80-column line width                                                      |
 

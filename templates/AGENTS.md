@@ -10,7 +10,7 @@
 - **Testing:** [Vitest](https://vitest.dev/) +
   [Testing Library](https://testing-library.com/)
 - **Formatter (MD/HTML):** [Prettier](https://prettier.io/)
-- **Node version manager:** [Volta](https://volta.sh/)
+- **Node version manager:** [mise](https://mise.jdx.dev/)
 
 ## Project Structure
 

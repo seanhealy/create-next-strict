@@ -17,7 +17,7 @@ and customized with `setup-next.js` using the following choices:
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Formatter (MD/HTML)  | [Prettier](https://prettier.io/) (tabs, 80 col)                                 |
-| Node version manager | [Volta](https://volta.sh/)                                                      |
+| Node version manager | [mise](https://mise.jdx.dev/)                                                   |
 | Editor               | [Zed](https://zed.dev/) settings included                                       |
 
 ### Available Scripts
