@@ -22,6 +22,10 @@ const NODE_MAJOR = 26;
 // Node.js release index, the list mise's Node plugin reads versions from.
 const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
+const STANDALONE_SVG_FILES = "**/*.svg";
+
+const AGENTS_FILES = "**/AGENTS.md";
+
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
@@ -32,7 +36,6 @@ const SETUP_CONFIG = {
 
 	// NPM packages to install (dev dependencies)
 	devPackages: {
-		prettier: "latest",
 		"drizzle-kit": "rc",
 		vitest: "latest",
 		jsdom: "latest",
@@ -41,6 +44,7 @@ const SETUP_CONFIG = {
 		"@testing-library/user-event": "latest",
 		"@testing-library/jest-dom": "latest",
 		"@types/node": `^${NODE_MAJOR}`,
+		"@biomejs/biome": "latest",
 	},
 
 	// Directory containing template files to copy into the project.
@@ -57,51 +61,35 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
-			// Ensure files.includes excludes .claude alongside the other defaults
-			if (!config.files) config.files = {};
-			const defaultIncludes = [
-				"**",
-				"!node_modules",
-				"!.next",
-				"!dist",
-				"!build",
-				"!.claude",
-			];
-			const existing = Array.isArray(config.files.includes)
-				? config.files.includes
-				: [];
-			const merged = [...existing];
-			for (const entry of defaultIncludes) {
-				if (!merged.includes(entry)) merged.push(entry);
-			}
-			config.files.includes = merged;
+			config.markdown = { formatter: { proseWrap: "always" } };
 
-			// Turn on Next.js + React lint domains
-			if (!config.linter) config.linter = {};
-			config.linter.domains = {
-				...(config.linter.domains ?? {}),
-				next: "recommended",
-				react: "recommended",
-			};
+			// AGENTS.md keeps its line breaks as written, so blocks other tools
+			// write into it stay as they wrote them.
+			addOverride(config, {
+				includes: [AGENTS_FILES],
+				markdown: { formatter: { proseWrap: "preserve" } },
+			});
+
+			if (!config.files.includes.includes("!.claude")) {
+				config.files.includes.push("!.claude");
+			}
 
 			// Allow multiple beforeEach/afterEach hooks per describe so each
 			// hook can stay single-concern (see docs/TESTING.md).
-			if (!config.linter.rules) config.linter.rules = {};
 			config.linter.rules.suspicious = {
 				...(config.linter.rules.suspicious ?? {}),
 				noDuplicateTestHooks: "off",
 			};
 
-			// Ensure assist structure exists and add properties
-			if (!config.assist) config.assist = {};
-			if (!config.assist.actions) config.assist.actions = {};
-			if (!config.assist.actions.source) config.assist.actions.source = {};
+			// Biome lints standalone .svg files too. Those load through <img>,
+			// whose alt text names them, so a <title> inside the file is never
+			// read; inline SVG in components is still checked.
+			addOverride(config, {
+				includes: [STANDALONE_SVG_FILES],
+				linter: { rules: { a11y: { noSvgWithoutTitle: "off" } } },
+			});
 
-			config.assist.actions.source = {
-				...config.assist.actions.source,
-				organizeImports: "on",
-				useSortedProperties: "on",
-			};
+			config.assist.actions.source.useSortedProperties = "on";
 
 			return config;
 		},
@@ -110,12 +98,9 @@ const SETUP_CONFIG = {
 		"package.json": (packageJson) => {
 			// Update scripts
 			if (!packageJson.scripts) packageJson.scripts = {};
-			packageJson.scripts["prettier:check"] = "prettier --check --cache .";
-			packageJson.scripts["prettier:fix"] = "prettier --write --cache .";
-			packageJson.scripts.lint = "biome check && npm run prettier:check";
+			packageJson.scripts.lint = "biome check";
 			packageJson.scripts.format = "biome check --write";
-			packageJson.scripts["lint:fix"] =
-				"biome check --write && npm run prettier:fix";
+			packageJson.scripts["lint:fix"] = "biome check --write";
 			packageJson.scripts["db:generate"] = "drizzle-kit generate";
 			packageJson.scripts["db:migrate"] = "drizzle-kit migrate";
 			packageJson.scripts["db:push"] = "drizzle-kit push";
@@ -161,6 +146,17 @@ function walkDir(dir, root = dir) {
 		}
 	}
 	return files;
+}
+
+// Add a biome.json override unless one for the same files is already there,
+// so running setup again on a project doesn't stack duplicates.
+function addOverride(config, override) {
+	if (!config.overrides) config.overrides = [];
+	const [files] = override.includes;
+	const hasOverride = config.overrides.some((existing) =>
+		existing.includes?.includes(files),
+	);
+	if (!hasOverride) config.overrides.push(override);
 }
 
 // Find the newest release of NODE_MAJOR. The index lists releases newest
@@ -209,9 +205,8 @@ What it does:
 - Scaffolds a Next.js project: TypeScript, Biome, React Compiler,
   CSS Modules, src/ directory, App Router
 - Installs Vitest + Testing Library for unit/component testing
-- Installs Prettier with tab-based config for MD/HTML only
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
-- Updates biome.json to use tabs and add property sorting
+- Updates biome.json to use tabs, format Markdown and add property sorting
 - Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
 
@@ -514,8 +509,14 @@ if (isDryRun) {
 }
 console.log();
 
-// Step 3: Modify JSON config files
+// Step 3: Modify JSON config files. biome.json is first migrated to the
+// installed Biome, since create-next-app writes it for the older one it pins.
 console.log("⚙️  Modifying JSON config files...");
+if (fs.existsSync("biome.json")) {
+	safeExecCommand("npx biome migrate --write", "Migrated biome.json");
+} else {
+	console.log("⚠️  biome.json not found, skipping migration");
+}
 Object.entries(SETUP_CONFIG.jsonModifications).forEach(
 	([filePath, modifyFn]) => {
 		const fileName = filePath.split("/").pop();

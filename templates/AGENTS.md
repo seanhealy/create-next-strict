@@ -7,10 +7,10 @@
 - **Database:** [Neon](https://neon.tech/) (Serverless Postgres)
 - **ORM:** [Drizzle ORM](https://orm.drizzle.team/) 1.0, on the release
   candidate (`rc` tag) until 1.0 is final
-- **Linter/Formatter:** [Biome](https://biomejs.dev/) for JS/TS/CSS/JSON
+- **Linter/Formatter:** [Biome](https://biomejs.dev/) for
+  JS/TS/CSS/JSON/YAML/Markdown
 - **Testing:** [Vitest](https://vitest.dev/) +
   [Testing Library](https://testing-library.com/)
-- **Formatter (MD/HTML):** [Prettier](https://prettier.io/)
 - **Node version manager:** [mise](https://mise.jdx.dev/)
 
 ## Project Structure
