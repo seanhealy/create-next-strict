@@ -24,6 +24,20 @@ const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
 const STANDALONE_SVG_FILES = "**/*.svg";
 
+// The only files allowed to import the database client.
+const DATABASE_FILES = "src/db/**";
+
+// Import paths that reach the database client: the @/db alias and any relative
+// path to it. Biome matches the import text, not the file it resolves to.
+const DATABASE_CLIENT_IMPORTS = [
+	"@/db",
+	"@/db/index",
+	"./db",
+	"./db/index",
+	"../**/db",
+	"../**/db/index",
+];
+
 const AGENTS_FILES = "**/AGENTS.md";
 
 const SETUP_CONFIG = {
@@ -73,6 +87,28 @@ const SETUP_CONFIG = {
 			if (!config.files.includes.includes("!.claude")) {
 				config.files.includes.push("!.claude");
 			}
+
+			// Everything outside src/db reaches the database through a
+			// repository (see AGENTS.md).
+			config.linter.rules.style = {
+				...(config.linter.rules.style ?? {}),
+				noRestrictedImports: {
+					level: "error",
+					options: {
+						patterns: [
+							{
+								group: DATABASE_CLIENT_IMPORTS,
+								message:
+									"Only src/db may import the database client. Use a repository from @/db/repositories.",
+							},
+						],
+					},
+				},
+			};
+			addOverride(config, {
+				includes: [DATABASE_FILES],
+				linter: { rules: { style: { noRestrictedImports: "off" } } },
+			});
 
 			// Allow multiple beforeEach/afterEach hooks per describe so each
 			// hook can stay single-concern (see docs/TESTING.md).
@@ -151,12 +187,11 @@ function walkDir(dir, root = dir) {
 // Add a biome.json override unless one for the same files is already there,
 // so running setup again on a project doesn't stack duplicates.
 function addOverride(config, override) {
-	if (!config.overrides) config.overrides = [];
-	const [files] = override.includes;
-	const hasOverride = config.overrides.some((existing) =>
-		existing.includes?.includes(files),
+	config.overrides ??= [];
+	const exists = config.overrides.some((existing) =>
+		override.includes.every((glob) => existing.includes?.includes(glob)),
 	);
-	if (!hasOverride) config.overrides.push(override);
+	if (!exists) config.overrides.push(override);
 }
 
 // Find the newest release of NODE_MAJOR. The index lists releases newest

@@ -216,7 +216,9 @@ its own checks.
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
 - Vitest + Testing Library for unit/component tests
-- Repository pattern for database access (`src/db/repositories/`)
+- Repository pattern for database access (`src/db/repositories/`); Biome's
+  `noRestrictedImports` stops code outside `src/db/` importing the database
+  client (`@/db` or a relative path to it)
 - Drizzle uses `neon-serverless` + `Pool` (transactions supported, unlike the
   HTTP driver)
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
