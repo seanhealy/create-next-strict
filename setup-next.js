@@ -40,6 +40,7 @@ const SETUP_CONFIG = {
 		"@testing-library/react": "latest",
 		"@testing-library/user-event": "latest",
 		"@testing-library/jest-dom": "latest",
+		fishery: "latest",
 		"@types/node": `^${NODE_MAJOR}`,
 	},
 
@@ -206,7 +207,8 @@ Automatically detects context:
 What it does:
 - Scaffolds a Next.js project: TypeScript, Biome, React Compiler,
   CSS Modules, src/ directory, App Router
-- Installs Vitest + Testing Library for unit/component testing
+- Installs Vitest + Testing Library for unit/component testing, and Fishery
+  for test-data factories
 - Installs Prettier with tab-based config for MD/HTML only
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
 - Updates biome.json to use tabs and add property sorting

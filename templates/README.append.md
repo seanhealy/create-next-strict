@@ -16,6 +16,7 @@ and customized with `setup-next.js` using the following choices:
 | Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/) 1.0 release candidate                  |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
+| Test data            | [Fishery](https://github.com/thoughtbot/fishery) factories                      |
 | Formatter (MD/HTML)  | [Prettier](https://prettier.io/) (tabs, 80 col)                                 |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |
 | Editor               | [Zed](https://zed.dev/) settings included                                       |

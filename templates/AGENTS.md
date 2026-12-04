@@ -31,6 +31,9 @@ src/
 │   ├── index.ts          # Drizzle client + Neon connection
 │   ├── schema.ts         # Table definitions
 │   ├── relations.ts      # Relations for relational queries
+│   ├── factories/        # Fishery factories for test data
+│   │   ├── index.ts      # Barrel export
+│   │   └── userFactory.ts
 │   └── repositories/     # Repository pattern for DB access
 │       ├── index.ts      # Barrel export
 │       └── example.ts    # Example repository

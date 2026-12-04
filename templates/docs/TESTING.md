@@ -312,7 +312,34 @@ it("shows a success message", () => {});
 ## Use Factories
 
 Do not use fixtures because they are difficult to control, use factories
-instead. Use them to reduce the verbosity on creating new data.
+instead. Use one whenever a test needs a database row: the factory fills in the
+fields the test doesn't care about, and the test sets the ones it does.
+
+Factories are built with [Fishery](https://github.com/thoughtbot/fishery) and
+live in `src/db/factories/`, one per table, typed from the table's
+`$inferSelect` type in `src/db/schema.ts`.
+
+Their defaults are deterministic: ids, emails and other unique values come from
+the factory's `sequence`, never from `crypto.randomUUID()` or the clock. Don't
+assert on a default; set the value the test depends on so a reader can see it.
+
+#### Bad
+
+```ts
+it("greets the user by name", () => {
+	const user = userFactory.build();
+	expect(greet(user)).toBe("Hello, User 1");
+});
+```
+
+#### Good
+
+```ts
+it("greets the user by name", () => {
+	const user = userFactory.build({ name: "Ada" });
+	expect(greet(user)).toBe("Hello, Ada");
+});
+```
 
 ## When to Mock
 
