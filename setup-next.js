@@ -32,7 +32,14 @@ const DATABASE_FILES = "src/db/**";
 
 // Import paths that reach the database client: the @/db alias and any relative
 // path to it. Biome matches the import text, not the file it resolves to.
-const DATABASE_CLIENT_IMPORTS = ["**/db", "**/db/index"];
+const DATABASE_CLIENT_IMPORTS = [
+	"@/db",
+	"@/db/index",
+	"./db",
+	"./db/index",
+	"../**/db",
+	"../**/db/index",
+];
 
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
