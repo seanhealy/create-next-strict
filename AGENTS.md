@@ -206,11 +206,11 @@ its own checks.
 
 - Tabs (not spaces), 80-column line width
 - Biome for JS/TS/CSS/JSON/YAML; Prettier only for markdown/HTML
-- Biome installed at latest, with `$schema` set to the installed version and the
-  `recommended` rule preset; `next` + `react` lint domains on (from
-  create-next-app); `noDuplicateTestHooks` off (so single-concern `beforeEach`
-  hooks are allowed — see `templates/docs/TESTING.md`); `noSvgWithoutTitle` off
-  for standalone `.svg` files only (their `<img>` alt text names them)
+- Biome installed at latest, and `biome.json` brought up to it by
+  `biome migrate`; `next` + `react` lint domains on (from create-next-app);
+  `noDuplicateTestHooks` off (so single-concern `beforeEach` hooks are allowed —
+  see `templates/docs/TESTING.md`); `noSvgWithoutTitle` off for standalone
+  `.svg` files only (their `<img>` alt text names them)
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
 - Vitest + Testing Library for unit/component tests
