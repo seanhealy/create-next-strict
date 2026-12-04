@@ -75,6 +75,8 @@ src/
   importance. Since functions are hoisted, usage order doesn't matter.
 - **Variable naming:** Use full words, not abbreviations (e.g., `action` not
   `fn`, `implementation` not `impl`, `context` not `ctx`)
+- **Terminology:** One concept, one name. docs/TERMINOLOGY.md says which; add to
+  it when a concept gets a name.
 - **Iteration:** Prefer enumerables (`forEach`, `map`, `reduce`, `filter`,
   `find`) over `for` loops.
 - **Directory modules:** When a module grows into a directory, use `index.ts` as

@@ -197,6 +197,7 @@ rather than replace).
 | Change the Node major                         | `NODE_MAJOR` in `setup-next.js`                            |
 | Update agent guidance for scaffolded projects | Edit `templates/AGENTS.md`                                 |
 | Update testing guidance                       | Edit `templates/docs/TESTING.md`                           |
+| Update the terminology stub                   | Edit `templates/docs/TERMINOLOGY.md`                       |
 
 After any change, run `npm run test:seed` and then
 `cd test-app && npm run verify` to confirm the scaffolded project still passes
