@@ -59,6 +59,29 @@ src/
 - Use `npm run db:generate` to create migrations after schema changes, then
   `npm run db:migrate` to apply them.
 
+## Caching
+
+This project runs with Next.js Cache Components (`cacheComponents` and
+`partialPrefetching` in `next.config.ts`). Pages prerender into a static shell
+by default, and every read of uncached or request data has to be either cached
+or streamed. `next build` fails on anything else.
+
+- **Cache** shared data with `"use cache"` at the top of an async function or
+  component, paired with `cacheLife` and a `cacheTag` (all from `next/cache`).
+- **Stream** per-request data by rendering the component that reads it inside
+  `<Suspense>`.
+- Read `cookies()`, `headers()` and `searchParams` outside cached scopes and
+  pass the values in as arguments.
+- After a write, call `updateTag` from a Server Action, or
+  `revalidateTag(tag, "max")` from a Route Handler.
+- Every repository method starts with `await io()`, because the Neon driver does
+  random work while connecting. Keep that line in new repositories.
+- Cached database reads run during `next build`, so the build needs a reachable
+  `DATABASE_URL`.
+
+The docs matching the installed Next.js version are in
+`node_modules/next/dist/docs/`; start with `app/getting-started/caching.md`.
+
 ## Coding Conventions
 
 - **Indentation:** Tabs (not spaces)
