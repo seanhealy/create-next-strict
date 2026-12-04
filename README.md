@@ -8,9 +8,8 @@ Scaffold a Next.js project with opinionated strict defaults in one command.
 | -------------------- | ------------------------------------------------------------------------------- |
 | Language             | TypeScript                                                                      |
 | Router               | App Router with `src/` directory                                                |
-| Linter/Formatter     | [Biome](https://biomejs.dev/) (JS/TS/CSS/JSON)                                  |
+| Linter/Formatter     | [Biome](https://biomejs.dev/) (JS/TS/CSS/JSON/YAML/Markdown)                    |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
-| Formatter (MD/HTML)  | [Prettier](https://prettier.io/)                                                |
 | Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
 | React Compiler       | Enabled                                                                         |

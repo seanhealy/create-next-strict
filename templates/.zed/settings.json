@@ -4,8 +4,7 @@
 // see the documentation: https://zed.dev/docs/configuring-zed#settings-files
 {
 	"code_actions_on_format": {
-		"source.fixAll.biome": true,
-		"source.fixAll.prettier": true
+		"source.fixAll.biome": true
 	},
 	"languages": {
 		"JavaScript": { "formatter": { "language_server": { "name": "biome" } } },
@@ -14,6 +13,8 @@
 		"JSON": { "formatter": { "language_server": { "name": "biome" } } },
 		"JSONC": { "formatter": { "language_server": { "name": "biome" } } },
 		"CSS": { "formatter": { "language_server": { "name": "biome" } } },
-		"GraphQL": { "formatter": { "language_server": { "name": "biome" } } }
+		"GraphQL": { "formatter": { "language_server": { "name": "biome" } } },
+		"YAML": { "formatter": { "language_server": { "name": "biome" } } },
+		"Markdown": { "formatter": { "language_server": { "name": "biome" } } }
 	}
 }
