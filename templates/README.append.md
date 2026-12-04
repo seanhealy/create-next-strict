@@ -9,6 +9,7 @@ and customized with `setup-next.js` using the following choices:
 | Language             | TypeScript                                                                      |
 | Linter/Formatter     | [Biome](https://biomejs.dev/) (JS/TS/CSS/JSON/YAML/Markdown)                    |
 | React Compiler       | Enabled                                                                         |
+| Cache Components     | Enabled, with Partial Prefetching                                               |
 | CSS                  | CSS Modules (Tailwind opt-out)                                                  |
 | Project structure    | `src/` directory                                                                |
 | Router               | App Router                                                                      |

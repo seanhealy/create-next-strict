@@ -203,7 +203,7 @@ Automatically detects context:
 
 What it does:
 - Scaffolds a Next.js project: TypeScript, Biome, React Compiler,
-  CSS Modules, src/ directory, App Router
+  Cache Components, CSS Modules, src/ directory, App Router
 - Installs Vitest + Testing Library for unit/component testing
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
 - Updates biome.json to use tabs, format Markdown and add property sorting
@@ -608,7 +608,7 @@ const jsonFiles = Object.keys(SETUP_CONFIG.jsonModifications);
 
 if (initMode) {
 	console.log(
-		"  • Scaffolded Next.js project (TS, Biome, CSS Modules, React Compiler, App Router, src/)",
+		"  • Scaffolded Next.js project (TS, Biome, CSS Modules, React Compiler, Cache Components, App Router, src/)",
 	);
 }
 console.log(`  • Installed ${packageNames.join(", ")}`);
