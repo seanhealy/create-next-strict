@@ -13,6 +13,7 @@ Scaffold a Next.js project with opinionated strict defaults in one command.
 | Formatter (MD/HTML)  | [Prettier](https://prettier.io/)                                                |
 | Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/) 1.0 release candidate                  |
+| Environment          | [zod](https://zod.dev/) schema in `src/env.ts`, checked on launch               |
 | React Compiler       | Enabled                                                                         |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |
 | Editor               | [Zed](https://zed.dev/) settings included                                       |

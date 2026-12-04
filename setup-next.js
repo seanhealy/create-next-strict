@@ -28,6 +28,7 @@ const SETUP_CONFIG = {
 		"drizzle-orm": "rc",
 		"@neondatabase/serverless": "latest",
 		"@next/env": "latest",
+		zod: "latest",
 	},
 
 	// NPM packages to install (dev dependencies)
@@ -209,6 +210,7 @@ What it does:
 - Installs Vitest + Testing Library for unit/component testing
 - Installs Prettier with tab-based config for MD/HTML only
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
+- Validates environment variables with a zod schema when the app launches
 - Updates biome.json to use tabs and add property sorting
 - Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
@@ -633,6 +635,7 @@ if (SETUP_CONFIG.symlinks) {
 
 if (!isDryRun) {
 	console.log("\n💡 You can now run:");
+	console.log("  • cp .env.example .env.local (then fill in the values)");
 	console.log("  • npm run dev (start dev server)");
 } else {
 	console.log("\n💡 To apply these changes, run:");
