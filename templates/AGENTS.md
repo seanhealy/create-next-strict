@@ -74,8 +74,10 @@ or streamed. `next build` fails on anything else.
   pass the values in as arguments.
 - After a write, call `updateTag` from a Server Action, or
   `revalidateTag(tag, "max")` from a Route Handler.
-- Every repository method starts with `await io()`, because the Neon driver does
-  random work while connecting. Keep that line in new repositories.
+- Every repository method starts with `await io()`;
+  `src/db/repositories/example.ts` says why. Keep that line in new repositories.
+- Don't call repositories inside `after()` from a Server Component; Next rejects
+  `io()` there. Use a Server Action or Route Handler instead.
 - Cached database reads run during `next build`, so the build needs a reachable
   `DATABASE_URL`.
 
