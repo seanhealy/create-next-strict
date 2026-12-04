@@ -31,9 +31,29 @@ describe("env", () => {
 		});
 	});
 
+	describe("with a blank DATABASE_URL", () => {
+		beforeEach(() => {
+			vi.stubEnv("DATABASE_URL", "");
+		});
+
+		it("refuses to load, naming the invalid variable", async () => {
+			await expect(import("./env")).rejects.toThrowError(/DATABASE_URL/);
+		});
+	});
+
 	describe("with a DATABASE_URL that isn't a URL", () => {
 		beforeEach(() => {
 			vi.stubEnv("DATABASE_URL", "not-a-url");
+		});
+
+		it("refuses to load, naming the invalid variable", async () => {
+			await expect(import("./env")).rejects.toThrowError(/DATABASE_URL/);
+		});
+	});
+
+	describe("with a DATABASE_URL that isn't a Postgres URL", () => {
+		beforeEach(() => {
+			vi.stubEnv("DATABASE_URL", "https://example.com");
 		});
 
 		it("refuses to load, naming the invalid variable", async () => {
