@@ -24,9 +24,6 @@ const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
 const STANDALONE_SVG_FILES = "**/*.svg";
 
-// The two file names Vitest runs by default.
-const TEST_FILES = ["**/*.test.*", "**/*.spec.*"];
-
 // The only files allowed to import the database client.
 const DATABASE_FILES = "src/db/**";
 
@@ -106,14 +103,12 @@ const SETUP_CONFIG = {
 				linter: { rules: { style: { noRestrictedImports: "off" } } },
 			});
 
-			// Allow multiple beforeEach/afterEach hooks per describe in tests so
-			// each hook can stay single-concern (see docs/TESTING.md). Earlier
-			// runs turned the rule off everywhere; drop that.
-			delete config.linter.rules.suspicious?.noDuplicateTestHooks;
-			addOverride(config, {
-				includes: TEST_FILES,
-				linter: { rules: { suspicious: { noDuplicateTestHooks: "off" } } },
-			});
+			// Allow multiple beforeEach/afterEach hooks per describe so each
+			// hook can stay single-concern (see docs/TESTING.md).
+			config.linter.rules.suspicious = {
+				...(config.linter.rules.suspicious ?? {}),
+				noDuplicateTestHooks: "off",
+			};
 
 			// Biome lints standalone .svg files too. Those load through <img>,
 			// whose alt text names them, so a <title> inside the file is never
