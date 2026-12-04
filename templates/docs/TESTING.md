@@ -10,6 +10,7 @@
 - [Don't use 'should'](#dont-use-should)
 - [Describe the Expected Behaviour / What the User Will See](#describe-the-expected-behaviour--what-the-user-will-see)
 - [Use Factories](#use-factories)
+- [Use Made-Up Data](#use-made-up-data)
 - [When to Mock](#when-to-mock)
 - [Inspiration](#inspiration)
 
@@ -313,6 +314,12 @@ it("shows a success message", () => {});
 
 Do not use fixtures because they are difficult to control, use factories
 instead. Use them to reduce the verbosity on creating new data.
+
+## Use Made-Up Data
+
+Tests use made-up data only. Never put production or personal data in a test, a
+factory or a fixture: no real names, emails, addresses or database dumps. Use
+obviously fake values such as `jane@example.com`.
 
 ## When to Mock
 
