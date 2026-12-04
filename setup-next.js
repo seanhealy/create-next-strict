@@ -60,6 +60,9 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
+			// Prettier formats Markdown (see .prettierrc.cjs)
+			config.markdown = { formatter: { enabled: false } };
+
 			if (!config.files.includes.includes("!.claude")) {
 				config.files.includes.push("!.claude");
 			}
