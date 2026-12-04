@@ -6,7 +6,7 @@
 - **Language:** TypeScript
 - **Database:** [Neon](https://neon.tech/) (Serverless Postgres)
 - **ORM:** [Drizzle ORM](https://orm.drizzle.team/)
-- **Linter/Formatter:** [Biome](https://biomejs.dev/) for JS/TS/CSS/JSON
+- **Linter/Formatter:** [Biome](https://biomejs.dev/) for JS/TS/CSS/JSON/YAML
 - **Testing:** [Vitest](https://vitest.dev/) +
   [Testing Library](https://testing-library.com/)
 - **Formatter (MD/HTML):** [Prettier](https://prettier.io/)

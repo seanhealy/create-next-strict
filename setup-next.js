@@ -22,6 +22,13 @@ const NODE_MAJOR = 26;
 // Node.js release index, the list mise's Node plugin reads versions from.
 const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
+// The installed Biome's manifest, read so biome.json's $schema matches the
+// version in node_modules rather than the one create-next-app pins.
+const BIOME_PACKAGE_PATH = "node_modules/@biomejs/biome/package.json";
+
+// Standalone SVG files, the target of biome.json's noSvgWithoutTitle override.
+const SVG_FILES = "**/*.svg";
+
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
@@ -41,6 +48,7 @@ const SETUP_CONFIG = {
 		"@testing-library/user-event": "latest",
 		"@testing-library/jest-dom": "latest",
 		"@types/node": `^${NODE_MAJOR}`,
+		"@biomejs/biome": "latest",
 	},
 
 	// Directory containing template files to copy into the project.
@@ -50,6 +58,11 @@ const SETUP_CONFIG = {
 	// JSON file modifications
 	jsonModifications: {
 		"biome.json": (config) => {
+			const biomeVersion = JSON.parse(
+				fs.readFileSync(BIOME_PACKAGE_PATH, "utf8"),
+			).version;
+			config.$schema = `https://biomejs.dev/schemas/${biomeVersion}/schema.json`;
+
 			// Update formatter settings
 			config.formatter = {
 				...config.formatter,
@@ -57,40 +70,37 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
-			// Ensure files.includes excludes .claude alongside the other defaults
-			if (!config.files) config.files = {};
-			const defaultIncludes = [
-				"**",
-				"!node_modules",
-				"!.next",
-				"!dist",
-				"!build",
-				"!.claude",
-			];
-			const existing = Array.isArray(config.files.includes)
-				? config.files.includes
-				: [];
-			const merged = [...existing];
-			for (const entry of defaultIncludes) {
-				if (!merged.includes(entry)) merged.push(entry);
+			// Keep .claude out alongside create-next-app's own excludes
+			if (!config.files.includes.includes("!.claude")) {
+				config.files.includes.push("!.claude");
 			}
-			config.files.includes = merged;
 
-			// Turn on Next.js + React lint domains
+			// preset replaces the boolean recommended, deprecated since Biome 2.5
 			if (!config.linter) config.linter = {};
-			config.linter.domains = {
-				...(config.linter.domains ?? {}),
-				next: "recommended",
-				react: "recommended",
-			};
+			if (!config.linter.rules) config.linter.rules = {};
+			delete config.linter.rules.recommended;
+			config.linter.rules.preset = "recommended";
 
 			// Allow multiple beforeEach/afterEach hooks per describe so each
 			// hook can stay single-concern (see docs/TESTING.md).
-			if (!config.linter.rules) config.linter.rules = {};
 			config.linter.rules.suspicious = {
 				...(config.linter.rules.suspicious ?? {}),
 				noDuplicateTestHooks: "off",
 			};
+
+			// Biome lints standalone .svg files too. Those load through <img>,
+			// whose alt text names them, so a <title> inside the file is never
+			// read; inline SVG in components is still checked.
+			if (!config.overrides) config.overrides = [];
+			const hasSvgOverride = config.overrides.some((override) =>
+				override.includes?.includes(SVG_FILES),
+			);
+			if (!hasSvgOverride) {
+				config.overrides.push({
+					includes: [SVG_FILES],
+					linter: { rules: { a11y: { noSvgWithoutTitle: "off" } } },
+				});
+			}
 
 			// Ensure assist structure exists and add properties
 			if (!config.assist) config.assist = {};
@@ -99,7 +109,6 @@ const SETUP_CONFIG = {
 
 			config.assist.actions.source = {
 				...config.assist.actions.source,
-				organizeImports: "on",
 				useSortedProperties: "on",
 			};
 
