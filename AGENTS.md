@@ -208,13 +208,16 @@ its own checks.
 - Biome for JS/TS/CSS/JSON/YAML; Prettier only for markdown/HTML
 - Biome installed at latest, and `biome.json` brought up to it by
   `biome migrate`; `next` + `react` lint domains on (from create-next-app);
-  `noDuplicateTestHooks` off (so single-concern `beforeEach` hooks are allowed —
-  see `templates/docs/TESTING.md`); `noSvgWithoutTitle` off for standalone
-  `.svg` files only (their `<img>` alt text names them)
+  `noDuplicateTestHooks` off in `*.test.*` / `*.spec.*` files only (so
+  single-concern `beforeEach` hooks are allowed — see
+  `templates/docs/TESTING.md`); `noSvgWithoutTitle` off for standalone `.svg`
+  files only (their `<img>` alt text names them)
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
 - Vitest + Testing Library for unit/component tests
-- Repository pattern for database access (`src/db/repositories/`)
+- Repository pattern for database access (`src/db/repositories/`); Biome's
+  `noRestrictedImports` stops code outside `src/db/` importing the database
+  client (`@/db` or a relative path to it)
 - Drizzle uses `neon-serverless` + `Pool` (transactions supported, unlike the
   HTTP driver)
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
