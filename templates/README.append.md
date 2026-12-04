@@ -13,7 +13,7 @@ and customized with `setup-next.js` using the following choices:
 | Project structure    | `src/` directory                                                                |
 | Router               | App Router                                                                      |
 | Import alias         | `@/*`                                                                           |
-| Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
+| Database             | [Neon](https://neon.com/) (Serverless Postgres)                                 |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Formatter (MD/HTML)  | [Prettier](https://prettier.io/) (tabs, 80 col)                                 |

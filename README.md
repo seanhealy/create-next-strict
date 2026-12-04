@@ -11,7 +11,7 @@ Scaffold a Next.js project with opinionated strict defaults in one command.
 | Linter/Formatter     | [Biome](https://biomejs.dev/) (JS/TS/CSS/JSON)                                  |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Formatter (MD/HTML)  | [Prettier](https://prettier.io/)                                                |
-| Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
+| Database             | [Neon](https://neon.com/) (Serverless Postgres)                                 |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
 | React Compiler       | Enabled                                                                         |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |

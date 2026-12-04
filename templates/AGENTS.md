@@ -4,7 +4,7 @@
 
 - **Framework:** [Next.js](https://nextjs.org/) (App Router)
 - **Language:** TypeScript
-- **Database:** [Neon](https://neon.tech/) (Serverless Postgres)
+- **Database:** [Neon](https://neon.com/) (Serverless Postgres)
 - **ORM:** [Drizzle ORM](https://orm.drizzle.team/)
 - **Linter/Formatter:** [Biome](https://biomejs.dev/) for JS/TS/CSS/JSON
 - **Testing:** [Vitest](https://vitest.dev/) +
