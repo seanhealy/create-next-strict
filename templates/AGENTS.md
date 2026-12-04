@@ -57,8 +57,8 @@ src/
   `src/db/repositories/`.
 - Each repository encapsulates queries for a specific domain (e.g.,
   `UserRepository`, `PostRepository`).
-- Never import `db` directly in route handlers or components — always go through
-  a repository.
+- Never import `db` outside `src/db/` — always go through a repository. Biome's
+  `noRestrictedImports` enforces this.
 - Use UUIDs for all database primary keys — never sequential/guessable IDs.
 - Define tables in `src/db/schema.ts` using Drizzle's schema API, and relations
   in `src/db/relations.ts` with `defineRelations`.
