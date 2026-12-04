@@ -25,7 +25,7 @@ const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
-		"drizzle-orm": "latest",
+		"drizzle-orm": "rc",
 		"@neondatabase/serverless": "latest",
 		"@next/env": "latest",
 	},
@@ -33,7 +33,7 @@ const SETUP_CONFIG = {
 	// NPM packages to install (dev dependencies)
 	devPackages: {
 		prettier: "latest",
-		"drizzle-kit": "latest",
+		"drizzle-kit": "rc",
 		vitest: "latest",
 		jsdom: "latest",
 		"@vitejs/plugin-react": "latest",

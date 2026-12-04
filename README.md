@@ -12,7 +12,7 @@ Scaffold a Next.js project with opinionated strict defaults in one command.
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Formatter (MD/HTML)  | [Prettier](https://prettier.io/)                                                |
 | Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
-| ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
+| ORM                  | [Drizzle ORM](https://orm.drizzle.team/) 1.0 release candidate                  |
 | React Compiler       | Enabled                                                                         |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |
 | Editor               | [Zed](https://zed.dev/) settings included                                       |
