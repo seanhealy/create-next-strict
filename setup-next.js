@@ -15,6 +15,13 @@ const CREATE_NEXT_APP_CMD =
 // e.g. ".gitignore.append" → append to ".gitignore"
 const APPEND_MARKER = ".append";
 
+// Node major the project runs on. mise.toml pins its newest release, looked up
+// at scaffold time, and @types/node follows the same major.
+const NODE_MAJOR = 26;
+
+// Node.js release index, the list mise's Node plugin reads versions from.
+const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
+
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
@@ -33,7 +40,7 @@ const SETUP_CONFIG = {
 		"@testing-library/react": "latest",
 		"@testing-library/user-event": "latest",
 		"@testing-library/jest-dom": "latest",
-		"@types/node": "^26",
+		"@types/node": `^${NODE_MAJOR}`,
 	},
 
 	// Directory containing template files to copy into the project.
@@ -119,6 +126,9 @@ const SETUP_CONFIG = {
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";
 
+			// mise.toml replaces Volta; drop the block older scaffolds carry.
+			delete packageJson.volta;
+
 			return packageJson;
 		},
 	},
@@ -151,6 +161,28 @@ function walkDir(dir, root = dir) {
 		}
 	}
 	return files;
+}
+
+// Find the newest release of NODE_MAJOR. The index lists releases newest
+// version first; the exact-version pattern skips prereleases.
+async function resolveNodeVersion() {
+	const response = await fetch(NODE_RELEASES_URL);
+	if (!response.ok) {
+		throw new Error(`${NODE_RELEASES_URL} answered ${response.status}`);
+	}
+
+	const releases = await response.json();
+	if (!Array.isArray(releases)) {
+		throw new Error(`${NODE_RELEASES_URL} is not a list of releases`);
+	}
+
+	const releasePattern = new RegExp(`^v${NODE_MAJOR}\\.\\d+\\.\\d+$`);
+	const release = releases.find((entry) => releasePattern.test(entry?.version));
+	if (!release) {
+		throw new Error(`${NODE_RELEASES_URL} lists no Node ${NODE_MAJOR} release`);
+	}
+
+	return release.version.slice(1);
 }
 
 // Parse command line arguments
@@ -209,6 +241,22 @@ if (isDryRun) {
 }
 
 console.log("🚀 Starting Next.js setup...\n");
+
+// Resolve the Node version to pin before anything changes. A dry run skips the
+// lookup so it stays offline.
+let nodeVersion;
+if (!isDryRun) {
+	try {
+		nodeVersion = await resolveNodeVersion();
+		console.log(`🟢 Newest Node ${NODE_MAJOR}.x is ${nodeVersion}\n`);
+	} catch (error) {
+		console.error(
+			`❌ Could not look up the newest Node ${NODE_MAJOR}.x:`,
+			error.cause?.message ?? error.message,
+		);
+		process.exit(1);
+	}
+}
 
 // Step 0: Scaffold project with create-next-app (if no package.json)
 if (initMode) {
@@ -451,6 +499,17 @@ for (const filePath of templateFiles) {
 		safeWriteFile(filePath, content, `Created ${filePath}`);
 	}
 }
+if (isDryRun) {
+	console.log(
+		`📝 Would create mise.toml pinning the newest Node ${NODE_MAJOR}.x`,
+	);
+} else {
+	safeWriteFile(
+		"mise.toml",
+		`[tools]\nnode = "${nodeVersion}"\n`,
+		`Created mise.toml pinning Node ${nodeVersion}`,
+	);
+}
 console.log();
 
 // Step 3: Modify JSON config files
@@ -553,6 +612,9 @@ console.log(`  • Installed ${packageNames.join(", ")}`);
 fileNames.forEach((file) => {
 	console.log(`  • Created ${file}`);
 });
+console.log(
+	`  • Created mise.toml pinning Node ${nodeVersion ?? `${NODE_MAJOR}.x`}`,
+);
 jsonFiles.forEach((file) => {
 	console.log(`  • Updated ${file}`);
 });

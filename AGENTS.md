@@ -172,8 +172,8 @@ Two pieces:
 
 - **`setup-next.js`** — single CLI script. Top of file is `SETUP_CONFIG`
   (packages, devPackages, JSON modifiers, symlinks). Below that is the linear
-  pipeline: scaffold → install → copy templates → mutate JSON configs → symlink
-  → lint:fix → test.
+  pipeline: resolve Node version → scaffold → install → copy templates and write
+  `mise.toml` → mutate JSON configs → symlink → lint:fix → test.
 - **`templates/`** — directory whose layout mirrors the output project. Every
   file here is copied verbatim into the scaffolded project at the same relative
   path. Files whose name contains the `.append` marker (e.g.
@@ -194,6 +194,7 @@ rather than replace).
 | Append to a file create-next-app makes        | Name it `<target>.append` in `templates/`                  |
 | Modify JSON that create-next-app produces     | Add a function under `SETUP_CONFIG.jsonModifications`      |
 | Add a new symlink                             | `SETUP_CONFIG.symlinks` (target → array of link paths)     |
+| Change the Node major                         | `NODE_MAJOR` in `setup-next.js`                            |
 | Update agent guidance for scaffolded projects | Edit `templates/AGENTS.md`                                 |
 | Update testing guidance                       | Edit `templates/docs/TESTING.md`                           |
 
