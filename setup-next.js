@@ -26,8 +26,7 @@ const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 // version in node_modules rather than the one create-next-app pins.
 const BIOME_PACKAGE_PATH = "node_modules/@biomejs/biome/package.json";
 
-// Standalone SVG files, the target of biome.json's noSvgWithoutTitle override.
-const SVG_FILES = "**/*.svg";
+const STANDALONE_SVG_FILES = "**/*.svg";
 
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
@@ -70,14 +69,11 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
-			// Keep .claude out alongside create-next-app's own excludes
 			if (!config.files.includes.includes("!.claude")) {
 				config.files.includes.push("!.claude");
 			}
 
 			// preset replaces the boolean recommended, deprecated since Biome 2.5
-			if (!config.linter) config.linter = {};
-			if (!config.linter.rules) config.linter.rules = {};
 			delete config.linter.rules.recommended;
 			config.linter.rules.preset = "recommended";
 
@@ -93,24 +89,16 @@ const SETUP_CONFIG = {
 			// read; inline SVG in components is still checked.
 			if (!config.overrides) config.overrides = [];
 			const hasSvgOverride = config.overrides.some((override) =>
-				override.includes?.includes(SVG_FILES),
+				override.includes?.includes(STANDALONE_SVG_FILES),
 			);
 			if (!hasSvgOverride) {
 				config.overrides.push({
-					includes: [SVG_FILES],
+					includes: [STANDALONE_SVG_FILES],
 					linter: { rules: { a11y: { noSvgWithoutTitle: "off" } } },
 				});
 			}
 
-			// Ensure assist structure exists and add properties
-			if (!config.assist) config.assist = {};
-			if (!config.assist.actions) config.assist.actions = {};
-			if (!config.assist.actions.source) config.assist.actions.source = {};
-
-			config.assist.actions.source = {
-				...config.assist.actions.source,
-				useSortedProperties: "on",
-			};
+			config.assist.actions.source.useSortedProperties = "on";
 
 			return config;
 		},
