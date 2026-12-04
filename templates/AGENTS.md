@@ -23,7 +23,7 @@ src/
 │   ├── page.tsx
 │   ├── dashboard/
 │   │   ├── page.tsx
-│   │   └── _components/  # Components used only by /dashboard
+│   │   └── _components/  # Scoped components, used only by /dashboard
 │   │       └── <Name>/
 │   │           ├── index.ts      # Re-exports only
 │   │           ├── <Name>.tsx
@@ -48,11 +48,11 @@ src/
 - Use **design system patterns** — build a consistent library of reusable,
   composable UI components with clear props interfaces rather than one-off
   inline markup.
-- **Shared components** used by more than one page go in
+- **Shared components**, used by more than one page or component, go in
   `src/components/<Name>/`, outside `src/app`.
-- **Scoped components** used by only one page or one parent component go in a
-  `_components/` folder colocated with it inside `src/app`. The underscore
-  prefix makes it a Next.js private folder, which keeps it out of routing.
+- **Scoped components**, used by only one page or component, go in a
+  `_components/<Name>/` folder beside it inside `src/app`. The underscore prefix
+  makes it a Next.js private folder, which keeps it out of routing.
 - **One folder per component.** The component lives in `<Name>.tsx` with its
   test beside it, and `index.ts` only re-exports it.
 
