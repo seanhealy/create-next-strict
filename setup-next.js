@@ -24,6 +24,16 @@ const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
 const STANDALONE_SVG_FILES = "**/*.svg";
 
+// The two file names Vitest runs by default.
+const TEST_FILES = ["**/*.test.*", "**/*.spec.*"];
+
+// The only files allowed to import the database client.
+const DATABASE_FILES = "src/db/**";
+
+// Import paths that reach the database client: the @/db alias and any relative
+// path to it. Biome matches the import text, not the file it resolves to.
+const DATABASE_CLIENT_IMPORTS = ["**/db", "**/db/index"];
+
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
@@ -67,26 +77,44 @@ const SETUP_CONFIG = {
 				config.files.includes.push("!.claude");
 			}
 
-			// Allow multiple beforeEach/afterEach hooks per describe so each
-			// hook can stay single-concern (see docs/TESTING.md).
-			config.linter.rules.suspicious = {
-				...(config.linter.rules.suspicious ?? {}),
-				noDuplicateTestHooks: "off",
+			// Everything outside src/db reaches the database through a
+			// repository (see AGENTS.md).
+			config.linter.rules.style = {
+				...(config.linter.rules.style ?? {}),
+				noRestrictedImports: {
+					level: "error",
+					options: {
+						patterns: [
+							{
+								group: DATABASE_CLIENT_IMPORTS,
+								message:
+									"Only src/db may import the database client. Use a repository from @/db/repositories.",
+							},
+						],
+					},
+				},
 			};
+			addOverride(config, {
+				includes: [DATABASE_FILES],
+				linter: { rules: { style: { noRestrictedImports: "off" } } },
+			});
+
+			// Allow multiple beforeEach/afterEach hooks per describe in tests so
+			// each hook can stay single-concern (see docs/TESTING.md). Earlier
+			// runs turned the rule off everywhere; drop that.
+			delete config.linter.rules.suspicious?.noDuplicateTestHooks;
+			addOverride(config, {
+				includes: TEST_FILES,
+				linter: { rules: { suspicious: { noDuplicateTestHooks: "off" } } },
+			});
 
 			// Biome lints standalone .svg files too. Those load through <img>,
 			// whose alt text names them, so a <title> inside the file is never
 			// read; inline SVG in components is still checked.
-			if (!config.overrides) config.overrides = [];
-			const hasSvgOverride = config.overrides.some((override) =>
-				override.includes?.includes(STANDALONE_SVG_FILES),
-			);
-			if (!hasSvgOverride) {
-				config.overrides.push({
-					includes: [STANDALONE_SVG_FILES],
-					linter: { rules: { a11y: { noSvgWithoutTitle: "off" } } },
-				});
-			}
+			addOverride(config, {
+				includes: [STANDALONE_SVG_FILES],
+				linter: { rules: { a11y: { noSvgWithoutTitle: "off" } } },
+			});
 
 			config.assist.actions.source.useSortedProperties = "on";
 
@@ -134,6 +162,16 @@ import path from "node:path";
 // Resolve the templates directory relative to the script location
 const scriptDir = path.dirname(new URL(import.meta.url).pathname);
 const templatesDir = path.join(scriptDir, SETUP_CONFIG.templatesDir);
+
+// Add a biome.json override unless one already covers its globs, so re-running
+// on an existing project doesn't stack duplicates.
+function addOverride(config, override) {
+	config.overrides ??= [];
+	const exists = config.overrides.some((existing) =>
+		override.includes.every((glob) => existing.includes?.includes(glob)),
+	);
+	if (!exists) config.overrides.push(override);
+}
 
 // Recursively walk a directory and return all file paths (relative to root)
 function walkDir(dir, root = dir) {
