@@ -15,8 +15,8 @@ const CREATE_NEXT_APP_CMD =
 // e.g. ".gitignore.append" → append to ".gitignore"
 const APPEND_MARKER = ".append";
 
-// Node major the project runs on. mise.toml pins its newest release, looked up
-// at scaffold time, and @types/node follows the same major.
+// Node major the project runs on; mise.toml pins its newest release, looked up
+// at scaffold time.
 const NODE_MAJOR = 26;
 
 // Node.js release index, the list mise's Node plugin reads versions from.
@@ -151,22 +151,24 @@ function walkDir(dir, root = dir) {
 }
 
 // Find the newest release of NODE_MAJOR. The index lists releases newest
-// version first; the exact-version pattern skips prereleases.
+// version first.
 async function resolveNodeVersion() {
 	const response = await fetch(NODE_RELEASES_URL);
 	if (!response.ok) {
-		throw new Error(`${NODE_RELEASES_URL} answered ${response.status}`);
+		throw new Error(`the server answered ${response.status}`);
 	}
 
 	const releases = await response.json();
 	if (!Array.isArray(releases)) {
-		throw new Error(`${NODE_RELEASES_URL} is not a list of releases`);
+		throw new Error("the response is not a list of releases");
 	}
 
-	const releasePattern = new RegExp(`^v${NODE_MAJOR}\\.\\d+\\.\\d+$`);
-	const release = releases.find((entry) => releasePattern.test(entry?.version));
+	const stableVersionPattern = new RegExp(`^v${NODE_MAJOR}\\.\\d+\\.\\d+$`);
+	const release = releases.find((entry) =>
+		stableVersionPattern.test(entry?.version),
+	);
 	if (!release) {
-		throw new Error(`${NODE_RELEASES_URL} lists no Node ${NODE_MAJOR} release`);
+		throw new Error(`no Node ${NODE_MAJOR} release is listed`);
 	}
 
 	return release.version.slice(1);
@@ -238,7 +240,7 @@ if (!isDryRun) {
 		console.log(`🟢 Newest Node ${NODE_MAJOR}.x is ${nodeVersion}\n`);
 	} catch (error) {
 		console.error(
-			`❌ Could not look up the newest Node ${NODE_MAJOR}.x:`,
+			`❌ Could not look up the newest Node ${NODE_MAJOR}.x from ${NODE_RELEASES_URL}:`,
 			error.cause?.message ?? error.message,
 		);
 		process.exit(1);
