@@ -11,3 +11,5 @@ different things to different people.
 | ---------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Shared component | A component in `src/components/<Name>/`, used by more than one page or component            | "global component", "common component"                         |
 | Scoped component | A component in a `_components/<Name>/` folder beside the one page or component that uses it | "local component", "private component", "single-use component" |
+| Scoped hook      | A hook in a `_hooks/<useName>/` folder inside the one component that uses it                | "local hook", "private hook"                                   |
+| Shared hook      | A hook in `src/hooks/<useName>/`, used by more than one component                           | "global hook", "common hook"                                   |

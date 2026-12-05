@@ -30,13 +30,18 @@ src/
 │   │       └── <Name>/
 │   │           ├── index.ts      # Re-exports only
 │   │           ├── <Name>.tsx
-│   │           └── <Name>.test.tsx
+│   │           ├── <Name>.test.tsx
+│   │           ├── _components/  # Sub-components, same shape
+│   │           └── _hooks/       # Hooks used only by <Name>
+│   │               └── <useName>/
+│   │                   ├── index.ts
+│   │                   ├── <useName>.ts
+│   │                   └── <useName>.test.ts
 │   └── ...
 ├── components/       # Shared components, outside the router
-│   └── <Name>/
-│       ├── index.ts      # Re-exports only
-│       ├── <Name>.tsx
-│       └── <Name>.test.tsx
+│   └── <Name>/       # Same shape, including _components/ and _hooks/
+├── hooks/            # Shared hooks
+│   └── <useName>/    # Same shape as a component folder
 ├── db/
 │   ├── index.ts          # Drizzle client + Neon connection
 │   ├── schema.ts         # Table definitions
@@ -56,10 +61,15 @@ src/
 - **Shared components**, used by more than one page or component, go in
   `src/components/<Name>/`, outside `src/app`.
 - **Scoped components**, used by only one page or component, go in a
-  `_components/<Name>/` folder beside it inside `src/app`. The underscore prefix
-  makes it a Next.js private folder, which keeps it out of routing.
-- **One folder per component.** The component lives in `<Name>.tsx` with its
-  test beside it, and `index.ts` only re-exports it.
+  `_components/<Name>/` folder beside it. Inside `src/app` the underscore prefix
+  makes it a Next.js private folder, which keeps it out of routing; elsewhere it
+  marks the folder as private to its parent.
+- **Scoped hooks**, used by only one component, go in a `_hooks/<useName>/`
+  folder inside that component's folder. **Shared hooks**, used by more than one
+  component, go in `src/hooks/<useName>/`.
+- **One folder per component or hook.** The source lives in `<Name>.tsx` (or
+  `<useName>.ts`) with its test beside it, and `index.ts` only re-exports it.
+  Children nest the same way, recursively.
 
 ## Database & Repository Pattern
 
@@ -131,7 +141,9 @@ The docs matching the installed Next.js version are in
   `find`) over `for` loops.
 - **Directory modules:** When a module grows into a directory, use `index.ts` as
   a barrel export only — the implementation lives in a named file (e.g.,
-  `machineBuilder/index.ts` re-exports from `machineBuilder/machineBuilder.ts`)
+  `machineBuilder/index.ts` re-exports from `machineBuilder/machineBuilder.ts`).
+  The `index.ts` is the folder's public export: code outside the folder imports
+  from the folder, never from a file inside it.
 - When coding keep things simple and understandable. We don't want to
   prematurely over engineer solutions. A good guideline is how easy is it to
   mutate the code. As the only certainty we have is that we're going to have
