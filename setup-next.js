@@ -176,6 +176,10 @@ const SETUP_CONFIG = {
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";
 
+			// ES modules, so Vite and the tsx scripts load the project's .js and
+			// .ts files as ESM instead of warning about CommonJS.
+			packageJson.type = "module";
+
 			packageJson.engines = { ...packageJson.engines, node: `^${NODE_MAJOR}` };
 
 			// mise.toml replaces Volta; drop the block older scaffolds carry.

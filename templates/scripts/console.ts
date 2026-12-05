@@ -1,11 +1,11 @@
 import repl from "node:repl";
 
 import type { PoolClient } from "@neondatabase/serverless";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
 
 // src/env.ts reads process.env when it loads, so the environment files load
 // before anything from src is imported.
-loadEnvConfig(process.cwd());
+nextEnv.loadEnvConfig(process.cwd());
 
 async function main() {
 	// Database preload: the globals the console starts with.
