@@ -22,6 +22,9 @@ const NODE_MAJOR = 26;
 // Node.js release index, the list mise's Node plugin reads versions from.
 const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
+// Drizzle installs from the rc tag until its latest tag reaches this major.
+const DRIZZLE_STABLE_MAJOR = 1;
+
 const STANDALONE_SVG_FILES = "**/*.svg";
 
 // The only files allowed to import the database client.
@@ -43,14 +46,12 @@ const AGENTS_FILES = "**/AGENTS.md";
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
-		"drizzle-orm": "rc",
 		"@neondatabase/serverless": "latest",
 		"@next/env": "latest",
 	},
 
 	// NPM packages to install (dev dependencies)
 	devPackages: {
-		"drizzle-kit": "rc",
 		vitest: "latest",
 		jsdom: "latest",
 		"@vitejs/plugin-react": "latest",
@@ -216,6 +217,49 @@ async function resolveNodeVersion() {
 	}
 
 	return release.version.slice(1);
+}
+
+// Install a Drizzle package at the newest stable release once 1.0 is out. Until
+// then, pin the release candidate exactly: a caret range over it would let npm
+// update to a snapshot build, since semver ranks `1.0.0-rc.5-ab785fc` above
+// `1.0.0-rc.6`.
+function installDrizzle(pkg, saveFlag) {
+	if (isDryRun) {
+		console.log(
+			`📝 Would install ${pkg}: latest if it is ${DRIZZLE_STABLE_MAJOR}.0.0 or newer, otherwise the rc version, saved exact`,
+		);
+		return;
+	}
+
+	let tags;
+	try {
+		tags = JSON.parse(
+			execSync(`npm view ${pkg} dist-tags --json`, { encoding: "utf8" }),
+		);
+	} catch (error) {
+		console.error(
+			`❌ Could not look up the dist-tags of ${pkg}:`,
+			error.message,
+		);
+		process.exit(1);
+	}
+
+	const stable = /^(\d+)\.\d+\.\d+$/u.exec(tags.latest);
+	if (stable && Number(stable[1]) >= DRIZZLE_STABLE_MAJOR) {
+		safeExecCommand(`npm i ${saveFlag} ${pkg}@latest`, `${pkg} installed`);
+		return;
+	}
+
+	if (!tags.rc) {
+		console.error(
+			`❌ ${pkg} has no stable ${DRIZZLE_STABLE_MAJOR}.x release and no rc tag`,
+		);
+		process.exit(1);
+	}
+	safeExecCommand(
+		`npm i ${saveFlag} --save-exact ${pkg}@${tags.rc}`,
+		`${pkg}@${tags.rc} installed`,
+	);
 }
 
 // Parse command line arguments
@@ -487,6 +531,8 @@ function safeModifyJsonFile(filePath, modifyFn, description) {
 
 // Step 1: Install packages
 console.log("📦 Installing packages...");
+installDrizzle("drizzle-orm", "");
+installDrizzle("drizzle-kit", "-D");
 const pkgs = Object.entries(SETUP_CONFIG.packages)
 	.map(([pkg, version]) => `${pkg}@${version}`)
 	.join(" ");
