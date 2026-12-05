@@ -192,6 +192,23 @@ const SETUP_CONFIG = {
 		},
 	},
 
+	// Plain-text file modifications: source in, source out. create-next-app has
+	// no flag for typed routes, and an append lands after `export default`, so
+	// the config object is edited in place.
+	textModifications: {
+		"next.config.ts": (source) => {
+			if (/\btypedRoutes\s*:/.test(source)) return source;
+			const configStart = /const nextConfig: NextConfig = \{/;
+			if (!configStart.test(source)) {
+				throw new Error('no "const nextConfig: NextConfig = {" to edit');
+			}
+			return source.replace(
+				configStart,
+				(match) => `${match}\ntypedRoutes: true,`,
+			);
+		},
+	},
+
 	// Symlinks to create (target -> link path)
 	// These are relative symlinks so they work in any checkout location
 	symlinks: {
@@ -642,8 +659,9 @@ function safeExecCommand(command, description) {
 	}
 }
 
-// Helper function to safely modify JSON file
-function safeModifyJsonFile(filePath, modifyFn, description) {
+// Helper function to safely modify a file: transform takes its content and
+// returns the new content
+function safeModifyFile(filePath, transform, description) {
 	if (!fs.existsSync(filePath)) {
 		console.log(`⚠️  ${filePath} not found, skipping ${description}`);
 		return;
@@ -651,11 +669,7 @@ function safeModifyJsonFile(filePath, modifyFn, description) {
 
 	try {
 		const originalContent = fs.readFileSync(filePath, "utf8");
-		const jsonData = JSON.parse(originalContent);
-
-		// Apply modifications
-		const modifiedData = modifyFn(jsonData);
-		const newContent = JSON.stringify(modifiedData, null, 2);
+		const newContent = transform(originalContent);
 
 		safeWriteFile(filePath, newContent, description, originalContent);
 	} catch (error) {
@@ -731,7 +745,16 @@ if (fs.existsSync("biome.json")) {
 Object.entries(SETUP_CONFIG.jsonModifications).forEach(
 	([filePath, modifyFn]) => {
 		const fileName = filePath.split("/").pop();
-		safeModifyJsonFile(filePath, modifyFn, `Updated ${fileName}`);
+		safeModifyFile(
+			filePath,
+			(content) => JSON.stringify(modifyFn(JSON.parse(content)), null, 2),
+			`Updated ${fileName}`,
+		);
+	},
+);
+Object.entries(SETUP_CONFIG.textModifications).forEach(
+	([filePath, modifyFn]) => {
+		safeModifyFile(filePath, modifyFn, `Updated ${filePath}`);
 	},
 );
 console.log();
@@ -820,7 +843,10 @@ const packageNames = [
 	...Object.keys(SETUP_CONFIG.devPackages),
 ];
 const fileNames = templateFiles.filter((f) => !f.includes(APPEND_MARKER));
-const jsonFiles = Object.keys(SETUP_CONFIG.jsonModifications);
+const modifiedFiles = [
+	...Object.keys(SETUP_CONFIG.jsonModifications),
+	...Object.keys(SETUP_CONFIG.textModifications),
+];
 
 if (initMode) {
 	console.log(
@@ -834,7 +860,7 @@ fileNames.forEach((file) => {
 console.log(
 	`  • Created mise.toml pinning Node ${nodeVersion ?? `${NODE_MAJOR}.x`}`,
 );
-jsonFiles.forEach((file) => {
+modifiedFiles.forEach((file) => {
 	console.log(`  • Updated ${file}`);
 });
 templateFiles
