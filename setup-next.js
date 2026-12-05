@@ -22,18 +22,39 @@ const NODE_MAJOR = 26;
 // Node.js release index, the list mise's Node plugin reads versions from.
 const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
+// Packages at this dist-tag go through resolveReleaseCandidate.
+const RELEASE_CANDIDATE_TAG = "rc";
+
+const STANDALONE_SVG_FILES = "**/*.svg";
+
+// The only files allowed to import the database client.
+const DATABASE_FILES = "src/db/**";
+
+// Import paths that reach the database client: the @/db alias and any relative
+// path to it. Biome matches the import text, not the file it resolves to.
+const DATABASE_CLIENT_IMPORTS = [
+	"@/db",
+	"@/db/index",
+	"./db",
+	"./db/index",
+	"../**/db",
+	"../**/db/index",
+];
+
+const AGENTS_FILES = "**/AGENTS.md";
+
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
-		"drizzle-orm": "latest",
+		"drizzle-orm": RELEASE_CANDIDATE_TAG,
 		"@neondatabase/serverless": "latest",
 		"@next/env": "latest",
+		zod: "latest",
 	},
 
 	// NPM packages to install (dev dependencies)
 	devPackages: {
-		prettier: "latest",
-		"drizzle-kit": "latest",
+		"drizzle-kit": RELEASE_CANDIDATE_TAG,
 		vitest: "latest",
 		jsdom: "latest",
 		"@vitejs/plugin-react": "latest",
@@ -41,6 +62,7 @@ const SETUP_CONFIG = {
 		"@testing-library/user-event": "latest",
 		"@testing-library/jest-dom": "latest",
 		"@types/node": `^${NODE_MAJOR}`,
+		"@biomejs/biome": "latest",
 	},
 
 	// Directory containing template files to copy into the project.
@@ -57,51 +79,57 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
-			// Ensure files.includes excludes .claude alongside the other defaults
-			if (!config.files) config.files = {};
-			const defaultIncludes = [
-				"**",
-				"!node_modules",
-				"!.next",
-				"!dist",
-				"!build",
-				"!.claude",
-			];
-			const existing = Array.isArray(config.files.includes)
-				? config.files.includes
-				: [];
-			const merged = [...existing];
-			for (const entry of defaultIncludes) {
-				if (!merged.includes(entry)) merged.push(entry);
-			}
-			config.files.includes = merged;
+			config.markdown = { formatter: { proseWrap: "always" } };
 
-			// Turn on Next.js + React lint domains
-			if (!config.linter) config.linter = {};
-			config.linter.domains = {
-				...(config.linter.domains ?? {}),
-				next: "recommended",
-				react: "recommended",
+			// AGENTS.md keeps its line breaks as written, so blocks other tools
+			// write into it stay as they wrote them.
+			addOverride(config, {
+				includes: [AGENTS_FILES],
+				markdown: { formatter: { proseWrap: "preserve" } },
+			});
+
+			if (!config.files.includes.includes("!.claude")) {
+				config.files.includes.push("!.claude");
+			}
+
+			// Everything outside src/db reaches the database through a
+			// repository (see AGENTS.md).
+			config.linter.rules.style = {
+				...(config.linter.rules.style ?? {}),
+				noRestrictedImports: {
+					level: "error",
+					options: {
+						patterns: [
+							{
+								group: DATABASE_CLIENT_IMPORTS,
+								message:
+									"Only src/db may import the database client. Use a repository from @/db/repositories.",
+							},
+						],
+					},
+				},
 			};
+			addOverride(config, {
+				includes: [DATABASE_FILES],
+				linter: { rules: { style: { noRestrictedImports: "off" } } },
+			});
 
 			// Allow multiple beforeEach/afterEach hooks per describe so each
 			// hook can stay single-concern (see docs/TESTING.md).
-			if (!config.linter.rules) config.linter.rules = {};
 			config.linter.rules.suspicious = {
 				...(config.linter.rules.suspicious ?? {}),
 				noDuplicateTestHooks: "off",
 			};
 
-			// Ensure assist structure exists and add properties
-			if (!config.assist) config.assist = {};
-			if (!config.assist.actions) config.assist.actions = {};
-			if (!config.assist.actions.source) config.assist.actions.source = {};
+			// Biome lints standalone .svg files too. Those load through <img>,
+			// whose alt text names them, so a <title> inside the file is never
+			// read; inline SVG in components is still checked.
+			addOverride(config, {
+				includes: [STANDALONE_SVG_FILES],
+				linter: { rules: { a11y: { noSvgWithoutTitle: "off" } } },
+			});
 
-			config.assist.actions.source = {
-				...config.assist.actions.source,
-				organizeImports: "on",
-				useSortedProperties: "on",
-			};
+			config.assist.actions.source.useSortedProperties = "on";
 
 			return config;
 		},
@@ -110,12 +138,9 @@ const SETUP_CONFIG = {
 		"package.json": (packageJson) => {
 			// Update scripts
 			if (!packageJson.scripts) packageJson.scripts = {};
-			packageJson.scripts["prettier:check"] = "prettier --check --cache .";
-			packageJson.scripts["prettier:fix"] = "prettier --write --cache .";
-			packageJson.scripts.lint = "biome check && npm run prettier:check";
+			packageJson.scripts.lint = "biome check";
 			packageJson.scripts.format = "biome check --write";
-			packageJson.scripts["lint:fix"] =
-				"biome check --write && npm run prettier:fix";
+			packageJson.scripts["lint:fix"] = "biome check --write";
 			packageJson.scripts["db:generate"] = "drizzle-kit generate";
 			packageJson.scripts["db:migrate"] = "drizzle-kit migrate";
 			packageJson.scripts["db:push"] = "drizzle-kit push";
@@ -163,6 +188,16 @@ function walkDir(dir, root = dir) {
 	return files;
 }
 
+// Add a biome.json override unless one for the same files is already there,
+// so running setup again on a project doesn't stack duplicates.
+function addOverride(config, override) {
+	config.overrides ??= [];
+	const exists = config.overrides.some((existing) =>
+		override.includes.every((glob) => existing.includes?.includes(glob)),
+	);
+	if (!exists) config.overrides.push(override);
+}
+
 // Find the newest release of NODE_MAJOR. The index lists releases newest
 // version first.
 async function resolveNodeVersion() {
@@ -187,6 +222,73 @@ async function resolveNodeVersion() {
 	return release.version.slice(1);
 }
 
+// Install latest once it is a stable release at or above the rc's major. Until
+// then pin the rc exact: a caret range would let npm update to a snapshot build,
+// since semver ranks `1.0.0-rc.5-ab785fc` above `1.0.0-rc.6`.
+function resolveReleaseCandidate(packageName) {
+	const tags = JSON.parse(
+		execSync(`npm view ${packageName} dist-tags --json`, { encoding: "utf8" }),
+	);
+	const releaseCandidate = tags[RELEASE_CANDIDATE_TAG];
+	const stableVersionPattern = /^\d+\.\d+\.\d+$/;
+	const latest = stableVersionPattern.test(tags.latest)
+		? tags.latest
+		: undefined;
+	function major(version) {
+		return Number(version.split(".")[0]);
+	}
+
+	if (
+		releaseCandidate &&
+		(!latest || major(releaseCandidate) > major(latest))
+	) {
+		return releaseCandidate;
+	}
+	if (latest) return "latest";
+
+	throw new Error(
+		`${packageName} has no stable release and no ${RELEASE_CANDIDATE_TAG} tag`,
+	);
+}
+
+// Look up every package at the release candidate tag. Returns each one's
+// version to install: "latest", or the rc version to save exact.
+function resolveReleaseCandidates() {
+	const versions = {};
+	Object.entries({
+		...SETUP_CONFIG.packages,
+		...SETUP_CONFIG.devPackages,
+	})
+		.filter(([, version]) => version === RELEASE_CANDIDATE_TAG)
+		.forEach(([packageName]) => {
+			versions[packageName] = resolveReleaseCandidate(packageName);
+			console.log(`🟢 Installing ${packageName}@${versions[packageName]}\n`);
+		});
+	return versions;
+}
+
+// --save-exact applies to every package in a command, so the exact ones get
+// their own.
+function installCommands(packages, baseCommand, releaseCandidates) {
+	const caretSpecs = [];
+	const exactSpecs = [];
+	Object.entries(packages).forEach(([packageName, version]) => {
+		const resolved = releaseCandidates[packageName];
+		const spec = `${packageName}@${resolved ?? version}`;
+		const exact = resolved !== undefined && resolved !== "latest";
+		(exact ? exactSpecs : caretSpecs).push(spec);
+	});
+
+	const commands = [];
+	if (caretSpecs.length > 0) {
+		commands.push(`${baseCommand} ${caretSpecs.join(" ")}`);
+	}
+	if (exactSpecs.length > 0) {
+		commands.push(`${baseCommand} --save-exact ${exactSpecs.join(" ")}`);
+	}
+	return commands;
+}
+
 // Parse command line arguments
 const args = process.argv.slice(2);
 const isDryRun = args.includes("--dry-run") || args.includes("-d");
@@ -207,11 +309,11 @@ Automatically detects context:
 
 What it does:
 - Scaffolds a Next.js project: TypeScript, Biome, React Compiler,
-  CSS Modules, src/ directory, App Router
+  Cache Components, CSS Modules, src/ directory, App Router
 - Installs Vitest + Testing Library for unit/component testing
-- Installs Prettier with tab-based config for MD/HTML only
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
-- Updates biome.json to use tabs and add property sorting
+- Validates environment variables with a zod schema when the app launches
+- Updates biome.json to use tabs, format Markdown and add property sorting
 - Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
 
@@ -244,9 +346,10 @@ if (isDryRun) {
 
 console.log("🚀 Starting Next.js setup...\n");
 
-// Resolve the Node version to pin before anything changes. A dry run skips the
-// lookup so it stays offline.
+// Resolve the Node version and release candidate versions before anything
+// changes. A dry run skips the lookups so it stays offline.
 let nodeVersion;
+let releaseCandidates = {};
 if (!isDryRun) {
 	try {
 		nodeVersion = await resolveNodeVersion();
@@ -255,6 +358,16 @@ if (!isDryRun) {
 		console.error(
 			`❌ Could not look up the newest Node ${NODE_MAJOR}.x from ${NODE_RELEASES_URL}:`,
 			error.cause?.message ?? error.message,
+		);
+		process.exit(1);
+	}
+
+	try {
+		releaseCandidates = resolveReleaseCandidates();
+	} catch (error) {
+		console.error(
+			"❌ Could not look up the release candidate versions from npm:",
+			error.stderr?.trim() || error.message,
 		);
 		process.exit(1);
 	}
@@ -457,21 +570,18 @@ function safeModifyJsonFile(filePath, modifyFn, description) {
 
 // Step 1: Install packages
 console.log("📦 Installing packages...");
-const pkgs = Object.entries(SETUP_CONFIG.packages)
-	.map(([pkg, version]) => `${pkg}@${version}`)
-	.join(" ");
-if (pkgs) {
-	safeExecCommand(`npm i ${pkgs}`, "Dependencies installed successfully");
-}
-const devPkgs = Object.entries(SETUP_CONFIG.devPackages)
-	.map(([pkg, version]) => `${pkg}@${version}`)
-	.join(" ");
-if (devPkgs) {
-	safeExecCommand(
-		`npm i -D ${devPkgs}`,
-		"Dev dependencies installed successfully",
-	);
-}
+installCommands(SETUP_CONFIG.packages, "npm i", releaseCandidates).forEach(
+	(command) => {
+		safeExecCommand(command, "Dependencies installed successfully");
+	},
+);
+installCommands(
+	SETUP_CONFIG.devPackages,
+	"npm i -D",
+	releaseCandidates,
+).forEach((command) => {
+	safeExecCommand(command, "Dev dependencies installed successfully");
+});
 console.log();
 
 // Step 2: Apply template files
@@ -514,8 +624,14 @@ if (isDryRun) {
 }
 console.log();
 
-// Step 3: Modify JSON config files
+// Step 3: Modify JSON config files. biome.json is first migrated to the
+// installed Biome, since create-next-app writes it for the older one it pins.
 console.log("⚙️  Modifying JSON config files...");
+if (fs.existsSync("biome.json")) {
+	safeExecCommand("npx biome migrate --write", "Migrated biome.json");
+} else {
+	console.log("⚠️  biome.json not found, skipping migration");
+}
 Object.entries(SETUP_CONFIG.jsonModifications).forEach(
 	([filePath, modifyFn]) => {
 		const fileName = filePath.split("/").pop();
@@ -607,7 +723,7 @@ const jsonFiles = Object.keys(SETUP_CONFIG.jsonModifications);
 
 if (initMode) {
 	console.log(
-		"  • Scaffolded Next.js project (TS, Biome, CSS Modules, React Compiler, App Router, src/)",
+		"  • Scaffolded Next.js project (TS, Biome, CSS Modules, React Compiler, Cache Components, App Router, src/)",
 	);
 }
 console.log(`  • Installed ${packageNames.join(", ")}`);
@@ -635,6 +751,7 @@ if (SETUP_CONFIG.symlinks) {
 
 if (!isDryRun) {
 	console.log("\n💡 You can now run:");
+	console.log("  • cp .env.example .env.local (then fill in the values)");
 	console.log("  • npm run dev (start dev server)");
 } else {
 	console.log("\n💡 To apply these changes, run:");
