@@ -194,6 +194,7 @@ const SETUP_CONFIG = {
 
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 // Resolve the templates directory relative to the script location
@@ -405,8 +406,8 @@ if (!isDryRun) {
 
 // create-next-app refuses a folder that already has a README.md, which a new
 // GitHub repository has by default, and README.old.md would conflict just the
-// same. So the README is held in memory while it scaffolds, then written back
-// as README.old.md.
+// same. So the README is held in a temporary directory while it scaffolds, then
+// moved to README.old.md.
 function takeReadme() {
 	if (!fs.existsSync("README.md")) return undefined;
 
@@ -422,15 +423,20 @@ function takeReadme() {
 		return undefined;
 	}
 
-	const readme = fs.readFileSync("README.md");
-	fs.rmSync("README.md");
-	return readme;
+	const stashPath = path.join(
+		fs.mkdtempSync(path.join(os.tmpdir(), "create-next-strict-")),
+		"README.md",
+	);
+	fs.copyFileSync("README.md", stashPath);
+	fs.unlinkSync("README.md");
+	console.log(`📦 Holding README.md in ${stashPath} while scaffolding`);
+	return stashPath;
 }
 
 // Step 0: Scaffold project with create-next-app (if no package.json)
 if (initMode) {
 	console.log("🏗️  No package.json found — scaffolding Next.js project...");
-	const readme = takeReadme();
+	const stashedReadme = takeReadme();
 
 	if (isDryRun) {
 		console.log(`📝 Would run: ${CREATE_NEXT_APP_CMD}`);
@@ -440,13 +446,18 @@ if (initMode) {
 			execSync(CREATE_NEXT_APP_CMD, { stdio: "inherit" });
 			console.log("✅ Next.js project scaffolded successfully");
 		} catch (error) {
-			if (readme) fs.writeFileSync("README.md", readme);
+			if (stashedReadme) {
+				fs.copyFileSync(stashedReadme, "README.md");
+				fs.rmSync(path.dirname(stashedReadme), { recursive: true });
+				console.error(`❌ README.md restored from ${stashedReadme}`);
+			}
 			console.error("❌ Failed to scaffold Next.js project:", error.message);
 			process.exit(1);
 		}
 
-		if (readme) {
-			fs.writeFileSync("README.old.md", readme);
+		if (stashedReadme) {
+			fs.copyFileSync(stashedReadme, "README.old.md");
+			fs.rmSync(path.dirname(stashedReadme), { recursive: true });
 			console.log("📦 Moved README.md to README.old.md");
 		}
 	}
