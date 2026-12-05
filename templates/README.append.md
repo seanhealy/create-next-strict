@@ -30,6 +30,7 @@ and customized with `setup-next.js` using the following choices:
 | `npm run build`       | Production build                        |
 | `npm run start`       | Start production server                 |
 | `npm run cli`         | Run a command from `src/cli`            |
+| `npm run console`     | REPL with `db` and repositories loaded  |
 | `npm run lint`        | Check with Biome                        |
 | `npm run format`      | Auto-fix with Biome                     |
 | `npm run lint:fix`    | Auto-fix with Biome                     |

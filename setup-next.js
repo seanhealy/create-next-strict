@@ -27,8 +27,9 @@ const RELEASE_CANDIDATE_TAG = "rc";
 
 const STANDALONE_SVG_FILES = "**/*.svg";
 
-// The only files allowed to import the database client.
-const DATABASE_FILES = "src/db/**";
+// The only files allowed to import the database client: the database itself
+// and the console, which preloads it.
+const DATABASE_FILES = ["src/db/**", "scripts/console.ts"];
 
 // Import paths that reach the database client: the @/db alias and any relative
 // path to it. Biome matches the import text, not the file it resolves to.
@@ -132,7 +133,7 @@ const SETUP_CONFIG = {
 				},
 			};
 			addOverride(config, {
-				includes: [DATABASE_FILES],
+				includes: DATABASE_FILES,
 				linter: { rules: { style: { noRestrictedImports: "off" } } },
 			});
 
@@ -170,6 +171,7 @@ const SETUP_CONFIG = {
 			packageJson.scripts.test = "vitest run";
 			packageJson.scripts["test:watch"] = "vitest";
 			packageJson.scripts.cli = "tsx scripts/cli/cli.ts";
+			packageJson.scripts.console = "tsx scripts/console.ts";
 			packageJson.scripts.typecheck = "tsc --noEmit";
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";

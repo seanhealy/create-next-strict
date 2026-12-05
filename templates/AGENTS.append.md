@@ -52,7 +52,8 @@ src/
 ├── env.ts                # Environment variable schema
 └── ...
 scripts/
-└── cli/                  # The runner behind `npm run cli`, not commands
+├── cli/                  # The runner behind `npm run cli`, not commands
+└── console.ts            # `npm run console`: REPL with db and repositories
 ```
 
 ## Component Organization
@@ -170,6 +171,7 @@ holds this project's specifics.
 | `npm run start`       | Start production server                 |
 | `npm run verify`      | Run tests + lint:fix + typecheck in one |
 | `npm run cli`         | Run a command from `src/cli`            |
+| `npm run console`     | REPL with `db` and repositories loaded  |
 | `npm run db:generate` | Generate migrations from schema         |
 | `npm run db:migrate`  | Run pending migrations                  |
 | `npm run db:push`     | Push schema directly (dev shortcut)     |

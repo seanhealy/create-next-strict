@@ -239,6 +239,8 @@ its own checks.
 - Command-line commands in `src/cli/` (each exports a citty `command`), run by
   `npm run cli <command>` through the runner in `scripts/cli/` on `tsx`, with
   `.env.local` loaded
+- `npm run console`: a Node REPL (`scripts/console.ts`, on `tsx`) with
+  `.env.local` loaded and `db` and the repositories as globals
 - Import alias `@/*` → `src/*`
 - namshub synced at scaffold time: its block at the top of `AGENTS.md`, its
   `ns-*` skills in `.claude/skills/`; Biome and Vitest skip those skills and
