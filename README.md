@@ -12,6 +12,7 @@ Scaffold a Next.js project with opinionated strict defaults in one command.
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Database             | [Neon](https://neon.com/) (Serverless Postgres)                                 |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
+| Environment          | [zod](https://zod.dev/) schema in `src/env.ts`, checked on launch               |
 | React Compiler       | Enabled                                                                         |
 | Cache Components     | Enabled, with Partial Prefetching                                               |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |
