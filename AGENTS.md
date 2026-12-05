@@ -182,8 +182,9 @@ CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
 version with `npm stage publish` through trusted publishing (no stored token).
 It fails if the tag differs from `v` plus the `package.json` version. Approve
 the staged version on npmjs.com with 2FA to publish it. The trusted publisher
-(repository plus workflow filename `publish.yml`, with "Allow npm publish"
-unticked) must be set up on npmjs.com first.
+(repository plus workflow filename `publish.yml`) must be set up on npmjs.com
+first. On its form `npm stage publish` is always allowed: untick "Allow npm
+publish" and tick "Allow npm dist-tag".
 
 ## Architecture
 
