@@ -329,7 +329,7 @@ What it does:
 - Installs Vitest + Testing Library for unit/component testing
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
 - Validates environment variables with a zod schema when the app launches
-- Updates biome.json to use tabs, format Markdown and add property sorting
+- Updates biome.json to use tabs, format Markdown and add CSS property sorting
 - Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
 - Syncs namshub: shared agent rules in AGENTS.md and ns-* skills in
