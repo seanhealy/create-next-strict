@@ -1,16 +1,17 @@
-# AGENTS.md
-
 ## Tech Stack
 
 - **Framework:** [Next.js](https://nextjs.org/) (App Router)
 - **Language:** TypeScript
-- **Database:** [Neon](https://neon.tech/) (Serverless Postgres)
-- **ORM:** [Drizzle ORM](https://orm.drizzle.team/)
-- **Linter/Formatter:** [Biome](https://biomejs.dev/) for JS/TS/CSS/JSON
+- **Database:** [Neon](https://neon.com/) (Serverless Postgres)
+- **ORM:** [Drizzle ORM](https://orm.drizzle.team/) 1.0, on the release
+  candidate (`rc` tag) until 1.0 is final
+- **Linter/Formatter:** [Biome](https://biomejs.dev/) for
+  JS/TS/CSS/JSON/YAML/Markdown
 - **Testing:** [Vitest](https://vitest.dev/) +
   [Testing Library](https://testing-library.com/)
-- **Formatter (MD/HTML):** [Prettier](https://prettier.io/)
 - **Node version manager:** [mise](https://mise.jdx.dev/)
+- **Environment variables:** validated by a [zod](https://zod.dev/) schema in
+  `src/env.ts`
 
 ## Project Structure
 
@@ -29,15 +30,17 @@ src/
 ├── db/
 │   ├── index.ts          # Drizzle client + Neon connection
 │   ├── schema.ts         # Table definitions
+│   ├── relations.ts      # Relations for relational queries
 │   └── repositories/     # Repository pattern for DB access
 │       ├── index.ts      # Barrel export
 │       └── example.ts    # Example repository
+├── env.ts                # Environment variable schema
 └── ...
 ```
 
 ## Component Organization
 
-- Use **design system patterns** — build a consistent library of reusable,
+- Use **design system patterns**: build a consistent library of reusable,
   composable UI components with clear props interfaces rather than one-off
   inline markup.
 - **Global components** shared across multiple pages go in
@@ -52,12 +55,47 @@ src/
   `src/db/repositories/`.
 - Each repository encapsulates queries for a specific domain (e.g.,
   `UserRepository`, `PostRepository`).
-- Never import `db` directly in route handlers or components — always go through
-  a repository.
-- Use UUIDs for all database primary keys — never sequential/guessable IDs.
-- Define tables in `src/db/schema.ts` using Drizzle's schema API.
+- Never import `db` outside `src/db/`: always go through a repository. Biome's
+  `noRestrictedImports` enforces this.
+- Use UUIDs for all database primary keys: never sequential/guessable IDs.
+- Define tables in `src/db/schema.ts` using Drizzle's schema API, and relations
+  in `src/db/relations.ts` with `defineRelations`.
 - Use `npm run db:generate` to create migrations after schema changes, then
   `npm run db:migrate` to apply them.
+
+## Environment Variables
+
+- Every environment variable is declared in the zod schema in `src/env.ts`. Read
+  variables from its `env` export, never from `process.env`.
+- `next.config.ts` imports `src/env.ts`, so `npm run dev`, `npm run build` and
+  `npm run start` fail on launch when a variable is missing or invalid, naming
+  each one.
+- When you add a variable, add it to the schema and to `.env.example`.
+
+## Caching
+
+This project runs with Next.js Cache Components (`cacheComponents` and
+`partialPrefetching` in `next.config.ts`). Pages prerender into a static shell
+by default, and every read of uncached or request data has to be either cached
+or streamed. `next build` fails on anything else.
+
+- **Cache** shared data with `"use cache"` at the top of an async function or
+  component, paired with `cacheLife` and a `cacheTag` (all from `next/cache`).
+- **Stream** per-request data by rendering the component that reads it inside
+  `<Suspense>`.
+- Read `cookies()`, `headers()` and `searchParams` outside cached scopes and
+  pass the values in as arguments.
+- After a write, call `updateTag` from a Server Action, or
+  `revalidateTag(tag, "max")` from a Route Handler.
+- Every repository method starts with `await io()`;
+  `src/db/repositories/example.ts` says why. Keep that line in new repositories.
+- Don't call repositories inside `after()` from a Server Component; Next rejects
+  `io()` there. Use a Server Action or Route Handler instead.
+- Cached database reads run during `next build`, so the build needs a reachable
+  `DATABASE_URL`.
+
+The docs matching the installed Next.js version are in
+`node_modules/next/dist/docs/`; start with `app/getting-started/caching.md`.
 
 ## Coding Conventions
 
@@ -65,33 +103,13 @@ src/
 - **Line width:** 80 columns
 - **Import alias:** `@/*` maps to `src/*`
 - **Imports:** Auto-organized by Biome
-- **Object/interface properties:** Order by importance, not alphabetically.
-  Group related properties together. Identifying fields (e.g., `identifier`)
-  come first, core fields next, optional/metadata fields last.
-- Prefer named exports over default exports (except for pages/layouts)
-- Use `function` declarations for components, not arrow functions
-- **Function ordering:** Most important first, helpers last. Exported/primary
-  functions at the top of the file, internal helpers below in descending
-  importance. Since functions are hoisted, usage order doesn't matter.
-- **Variable naming:** Use full words, not abbreviations (e.g., `action` not
-  `fn`, `implementation` not `impl`, `context` not `ctx`)
-- **Iteration:** Prefer enumerables (`forEach`, `map`, `reduce`, `filter`,
-  `find`) over `for` loops.
-- **Directory modules:** When a module grows into a directory, use `index.ts` as
-  a barrel export only — the implementation lives in a named file (e.g.,
-  `machineBuilder/index.ts` re-exports from `machineBuilder/machineBuilder.ts`)
-- When coding keep things simple and understandable. We don't want to
-  prematurely over engineer solutions. A good guideline is how easy is it to
-  mutate the code. As the only certainty we have is that we're going to have
-  change what we've written. Following this will emerge good practices tempered
-  by not getting too ahead of ourselves.
-- Follow existing patterns and conventions within a code base. When possible
-  similar systems should work in the same way so you can make easier connections
-  about how things work.
+- **Terminology:** One concept, one name. docs/TERMINOLOGY.md says which; add to
+  it when a concept gets a name.
 
 ## Testing Conventions
 
-See docs/TESTING.md for testing conventions.
+The `ns-testing` skill holds the testing conventions; `.claude/rules/testing.md`
+holds this project's specifics.
 
 ## Commands
 
@@ -112,13 +130,8 @@ See docs/TESTING.md for testing conventions.
 
 Run `npm run verify` to run tests, auto-fix lint issues, and typecheck.
 
-## Working with the operator
+## Working With The Operator
 
 - **File references in conversation text** use project-relative paths (e.g.,
   `src/db/schema.ts:14`), not absolute paths. The project root is the implicit
   base.
-- **Slow down before writing.** Read each task fully and think through naming,
-  file placement, and structure before writing code — don't rush to a working
-  result and clean up later.
-- **Keep tests in sync.** When modifying a module that has a `.test` file,
-  update the tests in the same pass. Don't leave them stale.

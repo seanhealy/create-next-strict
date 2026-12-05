@@ -1,15 +1,17 @@
 import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "drizzle-kit";
 
-import { assertValue } from "@/utilities/assertValue";
-
 loadEnvConfig(process.cwd());
+
+// Imported after loadEnvConfig so the schema sees .env.local; a static import
+// would run first.
+const { env } = await import("@/env");
 
 export default defineConfig({
 	dialect: "postgresql",
 	schema: "./src/db/schema.ts",
 	out: "./drizzle",
 	dbCredentials: {
-		url: assertValue(process.env.DATABASE_URL, "DATABASE_URL is not set"),
+		url: env.DATABASE_URL,
 	},
 });
