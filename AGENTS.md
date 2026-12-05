@@ -170,6 +170,14 @@ CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
 `main`: `npm run lint` and `npm test` in one job, and `npm run test:seed` then
 `cd test-app && npm run verify` in another.
 
+### Releasing
+
+1. `npm version <major|minor|patch>` bumps `package.json`, commits and tags
+   `vX.Y.Z`.
+2. `git push --follow-tags` runs `.github/workflows/publish.yml`, which stages
+   the release on npm.
+3. Approve it on npmjs.com.
+
 ## Architecture
 
 Two pieces:
