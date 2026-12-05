@@ -12,6 +12,7 @@
 		"ask": [
 			"Bash(npm run db:push *)",
 			"Bash(npm run db:migrate *)",
+			"Bash(npm run console -- --write *)",
 			"Bash(npx drizzle-kit push *)",
 			"Bash(npx drizzle-kit migrate *)"
 		]
