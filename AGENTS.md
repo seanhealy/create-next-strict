@@ -222,7 +222,12 @@ its own checks.
   latest with a caret; on `neon-serverless` + `Pool` (transactions supported,
   unlike the HTTP driver); relations in
   `src/db/relations.ts` via `defineRelations`
+- Environment variables validated by one zod schema in `src/env.ts`;
+  `next.config.ts` imports it (via `templates/next.config.ts.append`) so
+  `next dev`, `next build` and `next start` fail on launch when one is missing
+  or invalid
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
-  works for `db:generate` / `db:migrate` out of the box
+  works for `db:generate` / `db:migrate` out of the box, then imports
+  `src/env.ts`
 - Import alias `@/*` → `src/*`
 - `npm run verify` runs `test → lint:fix → typecheck` (fail-fast on tests)
