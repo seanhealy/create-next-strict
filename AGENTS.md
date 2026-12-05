@@ -172,7 +172,7 @@ CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
 
 ### Releasing
 
-`main` is not protected, so a release is two commands:
+Release is two commands:
 
 1. Run `npm version <major|minor|patch>`. It bumps `package.json`, commits and
    tags `vX.Y.Z`.
