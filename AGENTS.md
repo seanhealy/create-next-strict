@@ -130,11 +130,11 @@ or real credentials. Use `.env.example` with placeholder values only.
 `create-next-strict` is a single-script CLI tool (`setup-next.js`) that wraps
 Create Next App to scaffold Next.js projects with opinionated strict defaults:
 Biome linting/formatting, Drizzle ORM + Neon PostgreSQL, Vitest + Testing
-Library, Prettier for markdown/HTML, mise for Node version pinning, and Zed
-editor settings.
+Library, mise for Node version pinning, and Zed editor settings.
 
-The script also generates an `AGENTS.md` file (symlinked as `CLAUDE.md` and
-`.github/copilot-instructions.md`) inside scaffolded projects.
+The script also appends its guidance to the `AGENTS.md` that create-next-app
+writes (symlinked as `CLAUDE.md` and `.github/copilot-instructions.md`) inside
+scaffolded projects.
 
 ## Running the Tool
 
@@ -154,7 +154,7 @@ npm run verify     # Dry-run test + lint:fix — run before every commit
 npm test           # Dry-run setup (no writes, no scaffold) — fast sanity check
 npm run test:seed  # Real end-to-end scaffold into ./test-app (slow; runs create-next-app)
 npm run test:clean # Remove ./test-app
-npm run lint:fix   # Biome + Prettier auto-fix
+npm run lint:fix   # Biome auto-fix
 ```
 
 `npm run verify` is the standard pre-commit check for **this** repo (dry-run
@@ -166,6 +166,10 @@ also run `npm run test:seed` followed by `cd test-app && npm run verify` — tha
 confirms the scaffolded project's own typecheck + lint + tests all pass against
 a real, freshly created Next.js project.
 
+CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
+`main`: `npm run lint` and `npm test` in one job, and `npm run test:seed` then
+`cd test-app && npm run verify` in another.
+
 ## Architecture
 
 Two pieces:
@@ -173,7 +177,7 @@ Two pieces:
 - **`setup-next.js`** — single CLI script. Top of file is `SETUP_CONFIG`
   (packages, devPackages, JSON modifiers, symlinks). Below that is the linear
   pipeline: resolve Node version → scaffold → install → copy templates and write
-  `mise.toml` → mutate JSON configs → symlink → lint:fix → test.
+  `mise.toml` → mutate JSON configs → symlink → sync namshub → lint:fix → test.
 - **`templates/`** — directory whose layout mirrors the output project. Every
   file here is copied verbatim into the scaffolded project at the same relative
   path. Files whose name contains the `.append` marker (e.g.
@@ -195,8 +199,9 @@ rather than replace).
 | Modify JSON that create-next-app produces     | Add a function under `SETUP_CONFIG.jsonModifications`      |
 | Add a new symlink                             | `SETUP_CONFIG.symlinks` (target → array of link paths)     |
 | Change the Node major                         | `NODE_MAJOR` in `setup-next.js`                            |
-| Update agent guidance for scaffolded projects | Edit `templates/AGENTS.md`                                 |
-| Update testing guidance                       | Edit `templates/docs/TESTING.md`                           |
+| Update agent guidance for scaffolded projects | Edit `templates/AGENTS.append.md`                          |
+| Update this project's testing specifics       | Edit `templates/.claude/rules/testing.md`                  |
+| Update the terminology stub                   | Edit `templates/docs/TERMINOLOGY.md`                       |
 
 After any change, run `npm run test:seed` and then
 `cd test-app && npm run verify` to confirm the scaffolded project still passes
@@ -205,17 +210,33 @@ its own checks.
 ## Conventions Enforced in Generated Projects
 
 - Tabs (not spaces), 80-column line width
-- Biome for JS/TS/CSS/JSON; Prettier only for markdown/HTML
-- Biome `next` + `react` lint domains on; `noDuplicateTestHooks` off (so
-  single-concern `beforeEach` hooks are allowed — see
-  `templates/docs/TESTING.md`)
+- Biome for JS/TS/CSS/JSON/YAML/Markdown (Markdown wrapped at 80 columns,
+  except `AGENTS.md`, which keeps its line breaks as written; frontmatter parsed
+  as YAML, so skills and rules keep theirs); HTML left unformatted
+- Biome installed at latest, and `biome.json` brought up to it by
+  `biome migrate`; `next` + `react` lint domains on (from create-next-app);
+  `noDuplicateTestHooks` off (so single-concern `beforeEach` hooks are allowed —
+  see the ns-testing skill); `noSvgWithoutTitle` off for standalone
+  `.svg` files only (their `<img>` alt text names them)
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
 - Vitest + Testing Library for unit/component tests
-- Repository pattern for database access (`src/db/repositories/`)
-- Drizzle uses `neon-serverless` + `Pool` (transactions supported, unlike the
-  HTTP driver)
+- Repository pattern for database access (`src/db/repositories/`); Biome's
+  `noRestrictedImports` stops code outside `src/db/` importing the database
+  client (`@/db` or a relative path to it)
+- Drizzle: the 1.0 release candidate saved exact until 1.0 is stable, then
+  latest with a caret; on `neon-serverless` + `Pool` (transactions supported,
+  unlike the HTTP driver); relations in
+  `src/db/relations.ts` via `defineRelations`
+- Environment variables validated by one zod schema in `src/env.ts`;
+  `next.config.ts` imports it (via `templates/next.config.ts.append`) so
+  `next dev`, `next build` and `next start` fail on launch when one is missing
+  or invalid
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
-  works for `db:generate` / `db:migrate` out of the box
+  works for `db:generate` / `db:migrate` out of the box, then imports
+  `src/env.ts`
 - Import alias `@/*` → `src/*`
+- namshub synced at scaffold time: its block at the top of `AGENTS.md`, its
+  `ns-*` skills in `.claude/skills/`; Biome and Vitest skip those skills and
+  `.claude/worktrees`, but lint and test the project's own
 - `npm run verify` runs `test → lint:fix → typecheck` (fail-fast on tests)
