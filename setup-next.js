@@ -8,7 +8,7 @@
 
 // create-next-app scaffolding command
 const CREATE_NEXT_APP_CMD =
-	"npx create-next-app@latest . --ts --biome --react-compiler --no-tailwind --src-dir --app --import-alias @/*";
+	"npx --yes create-next-app@latest . --ts --biome --react-compiler --no-tailwind --src-dir --app --import-alias @/*";
 
 // File name convention: files containing this marker get appended to the target
 // e.g. "README.append.md" → append to "README.md"
