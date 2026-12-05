@@ -196,6 +196,7 @@ rather than replace).
 | Change the Node major                         | `NODE_MAJOR` in `setup-next.js`                            |
 | Update agent guidance for scaffolded projects | Edit `templates/AGENTS.md`                                 |
 | Update testing guidance                       | Edit `templates/docs/TESTING.md`                           |
+| Update the terminology stub                   | Edit `templates/docs/TERMINOLOGY.md`                       |
 
 After any change, run `npm run test:seed` and then
 `cd test-app && npm run verify` to confirm the scaffolded project still passes
@@ -215,10 +216,19 @@ its own checks.
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
 - Vitest + Testing Library for unit/component tests
-- Repository pattern for database access (`src/db/repositories/`)
-- Drizzle uses `neon-serverless` + `Pool` (transactions supported, unlike the
-  HTTP driver)
+- Repository pattern for database access (`src/db/repositories/`); Biome's
+  `noRestrictedImports` stops code outside `src/db/` importing the database
+  client (`@/db` or a relative path to it)
+- Drizzle: the 1.0 release candidate saved exact until 1.0 is stable, then
+  latest with a caret; on `neon-serverless` + `Pool` (transactions supported,
+  unlike the HTTP driver); relations in
+  `src/db/relations.ts` via `defineRelations`
+- Environment variables validated by one zod schema in `src/env.ts`;
+  `next.config.ts` imports it (via `templates/next.config.ts.append`) so
+  `next dev`, `next build` and `next start` fail on launch when one is missing
+  or invalid
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
-  works for `db:generate` / `db:migrate` out of the box
+  works for `db:generate` / `db:migrate` out of the box, then imports
+  `src/env.ts`
 - Import alias `@/*` → `src/*`
 - `npm run verify` runs `test → lint:fix → typecheck` (fail-fast on tests)
