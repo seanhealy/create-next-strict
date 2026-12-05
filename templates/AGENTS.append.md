@@ -22,11 +22,24 @@ src/
 ├── app/
 │   ├── layout.tsx
 │   ├── page.tsx
-│   ├── components/   # Global, reusable components
 │   ├── dashboard/
 │   │   ├── page.tsx
-│   │   └── components/ # Components scoped to /dashboard
+│   │   └── _components/                # Scoped components of /dashboard
+│   │       └── <Name>/
+│   │           ├── index.ts
+│   │           ├── <Name>.tsx
+│   │           ├── <Name>.test.tsx
+│   │           ├── _components/        # Scoped components, same shape
+│   │           └── _hooks/             # Scoped hooks, used only by <Name>
+│   │               └── <useName>/
+│   │                   ├── index.ts
+│   │                   ├── <useName>.ts
+│   │                   └── <useName>.test.ts
 │   └── ...
+├── components/           # Shared components, outside the router
+│   └── <Name>/           # Same shape, including _components/ and _hooks/
+├── hooks/                # Shared hooks
+│   └── <useName>/        # Same shape as a component folder
 ├── db/
 │   ├── index.ts          # Drizzle client + Neon connection
 │   ├── schema.ts         # Table definitions
@@ -43,11 +56,20 @@ src/
 - Use **design system patterns**: build a consistent library of reusable,
   composable UI components with clear props interfaces rather than one-off
   inline markup.
-- **Global components** shared across multiple pages go in
-  `src/app/components/`.
-- **Scoped components** that are only relevant to a single page or parent
-  component go in a `components/` directory colocated with that page or
-  component.
+- **Shared components**, used by more than one page or component, go in
+  `src/components/<Name>/`, outside `src/app`.
+- **Scoped components**, used by only one page or component, go in a
+  `_components/<Name>/` folder beside it. Inside `src/app` the underscore prefix
+  makes it a Next.js private folder, which keeps it out of routing; elsewhere it
+  marks the folder as private to its parent.
+- **Scoped hooks**, used by only one page or component, go in a
+  `_hooks/<useName>/` folder beside it. **Shared hooks**, used by more than one
+  page or component, go in `src/hooks/<useName>/`.
+- **One folder per component or hook**, as a directory module (see namshub's
+  House Conventions): the source in `<Name>.tsx` or `<useName>.ts`, its test
+  beside it. Children nest the same way, recursively. The `index.ts` is the
+  folder's public export: code outside the folder imports from the folder, never
+  from a file inside it.
 
 ## Database & Repository Pattern
 
@@ -105,6 +127,9 @@ The docs matching the installed Next.js version are in
 - **Imports:** Auto-organized by Biome
 - **Terminology:** One concept, one name. docs/TERMINOLOGY.md says which; add to
   it when a concept gets a name.
+- **File references in conversation text** use project-relative paths (e.g.,
+  `src/db/schema.ts:14`), not absolute paths. The project root is the implicit
+  base.
 
 ## Testing Conventions
 
@@ -129,9 +154,3 @@ holds this project's specifics.
 ## Before Submitting Changes
 
 Run `npm run verify` to run tests, auto-fix lint issues, and typecheck.
-
-## Working With The Operator
-
-- **File references in conversation text** use project-relative paths (e.g.,
-  `src/db/schema.ts:14`), not absolute paths. The project root is the implicit
-  base.
