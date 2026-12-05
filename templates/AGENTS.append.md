@@ -40,7 +40,7 @@ src/
 
 ## Component Organization
 
-- Use **design system patterns** — build a consistent library of reusable,
+- Use **design system patterns**: build a consistent library of reusable,
   composable UI components with clear props interfaces rather than one-off
   inline markup.
 - **Global components** shared across multiple pages go in
@@ -55,9 +55,9 @@ src/
   `src/db/repositories/`.
 - Each repository encapsulates queries for a specific domain (e.g.,
   `UserRepository`, `PostRepository`).
-- Never import `db` outside `src/db/` — always go through a repository. Biome's
+- Never import `db` outside `src/db/`: always go through a repository. Biome's
   `noRestrictedImports` enforces this.
-- Use UUIDs for all database primary keys — never sequential/guessable IDs.
+- Use UUIDs for all database primary keys: never sequential/guessable IDs.
 - Define tables in `src/db/schema.ts` using Drizzle's schema API, and relations
   in `src/db/relations.ts` with `defineRelations`.
 - Use `npm run db:generate` to create migrations after schema changes, then
@@ -130,7 +130,7 @@ holds this project's specifics.
 
 Run `npm run verify` to run tests, auto-fix lint issues, and typecheck.
 
-## Working with the operator
+## Working With The Operator
 
 - **File references in conversation text** use project-relative paths (e.g.,
   `src/db/schema.ts:14`), not absolute paths. The project root is the implicit
