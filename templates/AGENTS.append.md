@@ -10,6 +10,8 @@
 - **Testing:** [Vitest](https://vitest.dev/) +
   [Testing Library](https://testing-library.com/)
 - **Node version manager:** [mise](https://mise.jdx.dev/)
+- **Environment variables:** validated by a [zod](https://zod.dev/) schema in
+  `src/env.ts`
 
 ## Project Structure
 
@@ -32,6 +34,7 @@ src/
 │   └── repositories/     # Repository pattern for DB access
 │       ├── index.ts      # Barrel export
 │       └── example.ts    # Example repository
+├── env.ts                # Environment variable schema
 └── ...
 ```
 
@@ -59,6 +62,15 @@ src/
   in `src/db/relations.ts` with `defineRelations`.
 - Use `npm run db:generate` to create migrations after schema changes, then
   `npm run db:migrate` to apply them.
+
+## Environment Variables
+
+- Every environment variable is declared in the zod schema in `src/env.ts`. Read
+  variables from its `env` export, never from `process.env`.
+- `next.config.ts` imports `src/env.ts`, so `npm run dev`, `npm run build` and
+  `npm run start` fail on launch when a variable is missing or invalid, naming
+  each one.
+- When you add a variable, add it to the schema and to `.env.example`.
 
 ## Caching
 

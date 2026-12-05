@@ -16,6 +16,7 @@ and customized with `setup-next.js` using the following choices:
 | Import alias         | `@/*`                                                                           |
 | Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
+| Environment          | [zod](https://zod.dev/) schema in `src/env.ts`, checked on launch               |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |
 | Editor               | [Zed](https://zed.dev/) settings included                                       |
