@@ -48,3 +48,6 @@ jobs:
       - name: Verify test app
         working-directory: test-app
         run: npm run verify
+        env:
+          # next typegen loads next.config.ts, which validates src/env.ts. It never connects.
+          DATABASE_URL: postgresql://typecheck@localhost/never-used
