@@ -1,13 +1,8 @@
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import { assertValue } from "@/utilities/assertValue";
+import { env } from "@/env";
 import { relations } from "./relations";
 
-const pool = new Pool({
-	connectionString: assertValue(
-		process.env.DATABASE_URL,
-		"DATABASE_URL is not set",
-	),
-});
+const pool = new Pool({ connectionString: env.DATABASE_URL });
 
 export const db = drizzle({ client: pool, relations });
