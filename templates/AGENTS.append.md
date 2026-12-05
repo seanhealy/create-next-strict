@@ -127,6 +127,9 @@ The docs matching the installed Next.js version are in
 - **Imports:** Auto-organized by Biome
 - **Terminology:** One concept, one name. docs/TERMINOLOGY.md says which; add to
   it when a concept gets a name.
+- **File references in conversation text** use project-relative paths (e.g.,
+  `src/db/schema.ts:14`), not absolute paths. The project root is the implicit
+  base.
 
 ## Testing Conventions
 
@@ -151,9 +154,3 @@ holds this project's specifics.
 ## Before Submitting Changes
 
 Run `npm run verify` to run tests, auto-fix lint issues, and typecheck.
-
-## Working With The Operator
-
-- **File references in conversation text** use project-relative paths (e.g.,
-  `src/db/schema.ts:14`), not absolute paths. The project root is the implicit
-  base.
