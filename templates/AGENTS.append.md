@@ -83,7 +83,11 @@ scripts/
 - Each repository encapsulates queries for a specific domain (e.g.,
   `UserRepository`, `PostRepository`).
 - Never import `db` outside `src/db/`: always go through a repository. Biome's
-  `noRestrictedImports` enforces this.
+  `noRestrictedImports` enforces this. The one exception is
+  `scripts/console.ts`, which preloads `db` for the REPL. The console is
+  read-only by default and `npm run console -- --write` opts out. That guards
+  against accidents; it is not a security boundary, since a session can switch
+  read-only off.
 - Use UUIDs for all database primary keys: never sequential/guessable IDs.
 - Define tables in `src/db/schema.ts` using Drizzle's schema API, and relations
   in `src/db/relations.ts` with `defineRelations`.
@@ -171,7 +175,7 @@ holds this project's specifics.
 | `npm run start`       | Start production server                 |
 | `npm run verify`      | Run tests + lint:fix + typecheck in one |
 | `npm run cli`         | Run a command from `src/cli`            |
-| `npm run console`     | REPL with `db` and repositories loaded  |
+| `npm run console`     | Read-only REPL; `-- --write` to write   |
 | `npm run db:generate` | Generate migrations from schema         |
 | `npm run db:migrate`  | Run pending migrations                  |
 | `npm run db:push`     | Push schema directly (dev shortcut)     |
