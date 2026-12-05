@@ -22,6 +22,9 @@ const NODE_MAJOR = 26;
 // Node.js release index, the list mise's Node plugin reads versions from.
 const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
+// Packages at this dist-tag go through resolveReleaseCandidate.
+const RELEASE_CANDIDATE_TAG = "rc";
+
 const STANDALONE_SVG_FILES = "**/*.svg";
 
 // The only files allowed to import the database client.
@@ -43,7 +46,7 @@ const AGENTS_FILES = "**/AGENTS.md";
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
-		"drizzle-orm": "rc",
+		"drizzle-orm": RELEASE_CANDIDATE_TAG,
 		"@neondatabase/serverless": "latest",
 		"@next/env": "latest",
 		zod: "latest",
@@ -51,7 +54,7 @@ const SETUP_CONFIG = {
 
 	// NPM packages to install (dev dependencies)
 	devPackages: {
-		"drizzle-kit": "rc",
+		"drizzle-kit": RELEASE_CANDIDATE_TAG,
 		vitest: "latest",
 		jsdom: "latest",
 		"@vitejs/plugin-react": "latest",
@@ -219,6 +222,73 @@ async function resolveNodeVersion() {
 	return release.version.slice(1);
 }
 
+// Install latest once it is a stable release at or above the rc's major. Until
+// then pin the rc exact: a caret range would let npm update to a snapshot build,
+// since semver ranks `1.0.0-rc.5-ab785fc` above `1.0.0-rc.6`.
+function resolveReleaseCandidate(packageName) {
+	const tags = JSON.parse(
+		execSync(`npm view ${packageName} dist-tags --json`, { encoding: "utf8" }),
+	);
+	const releaseCandidate = tags[RELEASE_CANDIDATE_TAG];
+	const stableVersionPattern = /^\d+\.\d+\.\d+$/;
+	const latest = stableVersionPattern.test(tags.latest)
+		? tags.latest
+		: undefined;
+	function major(version) {
+		return Number(version.split(".")[0]);
+	}
+
+	if (
+		releaseCandidate &&
+		(!latest || major(releaseCandidate) > major(latest))
+	) {
+		return releaseCandidate;
+	}
+	if (latest) return "latest";
+
+	throw new Error(
+		`${packageName} has no stable release and no ${RELEASE_CANDIDATE_TAG} tag`,
+	);
+}
+
+// Look up every package at the release candidate tag. Returns each one's
+// version to install: "latest", or the rc version to save exact.
+function resolveReleaseCandidates() {
+	const versions = {};
+	Object.entries({
+		...SETUP_CONFIG.packages,
+		...SETUP_CONFIG.devPackages,
+	})
+		.filter(([, version]) => version === RELEASE_CANDIDATE_TAG)
+		.forEach(([packageName]) => {
+			versions[packageName] = resolveReleaseCandidate(packageName);
+			console.log(`🟢 Installing ${packageName}@${versions[packageName]}\n`);
+		});
+	return versions;
+}
+
+// --save-exact applies to every package in a command, so the exact ones get
+// their own.
+function installCommands(packages, baseCommand, releaseCandidates) {
+	const caretSpecs = [];
+	const exactSpecs = [];
+	Object.entries(packages).forEach(([packageName, version]) => {
+		const resolved = releaseCandidates[packageName];
+		const spec = `${packageName}@${resolved ?? version}`;
+		const exact = resolved !== undefined && resolved !== "latest";
+		(exact ? exactSpecs : caretSpecs).push(spec);
+	});
+
+	const commands = [];
+	if (caretSpecs.length > 0) {
+		commands.push(`${baseCommand} ${caretSpecs.join(" ")}`);
+	}
+	if (exactSpecs.length > 0) {
+		commands.push(`${baseCommand} --save-exact ${exactSpecs.join(" ")}`);
+	}
+	return commands;
+}
+
 // Parse command line arguments
 const args = process.argv.slice(2);
 const isDryRun = args.includes("--dry-run") || args.includes("-d");
@@ -276,9 +346,10 @@ if (isDryRun) {
 
 console.log("🚀 Starting Next.js setup...\n");
 
-// Resolve the Node version to pin before anything changes. A dry run skips the
-// lookup so it stays offline.
+// Resolve the Node version and release candidate versions before anything
+// changes. A dry run skips the lookups so it stays offline.
 let nodeVersion;
+let releaseCandidates = {};
 if (!isDryRun) {
 	try {
 		nodeVersion = await resolveNodeVersion();
@@ -287,6 +358,16 @@ if (!isDryRun) {
 		console.error(
 			`❌ Could not look up the newest Node ${NODE_MAJOR}.x from ${NODE_RELEASES_URL}:`,
 			error.cause?.message ?? error.message,
+		);
+		process.exit(1);
+	}
+
+	try {
+		releaseCandidates = resolveReleaseCandidates();
+	} catch (error) {
+		console.error(
+			"❌ Could not look up the release candidate versions from npm:",
+			error.stderr?.trim() || error.message,
 		);
 		process.exit(1);
 	}
@@ -489,21 +570,18 @@ function safeModifyJsonFile(filePath, modifyFn, description) {
 
 // Step 1: Install packages
 console.log("📦 Installing packages...");
-const pkgs = Object.entries(SETUP_CONFIG.packages)
-	.map(([pkg, version]) => `${pkg}@${version}`)
-	.join(" ");
-if (pkgs) {
-	safeExecCommand(`npm i ${pkgs}`, "Dependencies installed successfully");
-}
-const devPkgs = Object.entries(SETUP_CONFIG.devPackages)
-	.map(([pkg, version]) => `${pkg}@${version}`)
-	.join(" ");
-if (devPkgs) {
-	safeExecCommand(
-		`npm i -D ${devPkgs}`,
-		"Dev dependencies installed successfully",
-	);
-}
+installCommands(SETUP_CONFIG.packages, "npm i", releaseCandidates).forEach(
+	(command) => {
+		safeExecCommand(command, "Dependencies installed successfully");
+	},
+);
+installCommands(
+	SETUP_CONFIG.devPackages,
+	"npm i -D",
+	releaseCandidates,
+).forEach((command) => {
+	safeExecCommand(command, "Dev dependencies installed successfully");
+});
 console.log();
 
 // Step 2: Apply template files
