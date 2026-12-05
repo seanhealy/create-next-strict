@@ -47,8 +47,12 @@ src/
 │   └── repositories/     # Repository pattern for DB access
 │       ├── index.ts      # Barrel export
 │       └── example.ts    # Example repository
+├── cli/                  # Command-line commands (see below)
+│   └── env.ts
 ├── env.ts                # Environment variable schema
 └── ...
+scripts/
+└── cli/                  # The runner behind `npm run cli`, not commands
 ```
 
 ## Component Organization
@@ -84,6 +88,27 @@ src/
   in `src/db/relations.ts` with `defineRelations`.
 - Use `npm run db:generate` to create migrations after schema changes, then
   `npm run db:migrate` to apply them.
+
+## Command-Line Commands
+
+`npm run cli <command> -- <arguments>` runs a command from `src/cli` with
+`.env.local` loaded, so people and agents can run code against the app.
+`npm run cli` alone lists the commands with their descriptions.
+
+- The path under `src/cli`, without `.ts`, is the command's name:
+  `src/cli/users/list.ts` runs as `npm run cli users/list`. The runner is in
+  `scripts/cli/`; keep it out of `src/cli`.
+- Every `.ts` file in `src/cli` is a command and must export `command`, because
+  the runner imports them all to list them. Put helpers and shared code
+  elsewhere, for example `src/lib`.
+- A command must not throw when imported, because the runner imports every
+  command to list them. Do validation and other work inside `run`.
+- A command exports `command`, built with `defineCommand` from
+  [citty](https://github.com/unjs/citty): `meta.description` for the listing,
+  `args` for its flags and positional arguments, `run` for the work. citty
+  parses the arguments and prints usage for `--help`.
+- Go through repositories for data, as anywhere else.
+- Test each command beside it, as `src/cli/<name>.test.ts`.
 
 ## Environment Variables
 
@@ -144,6 +169,7 @@ holds this project's specifics.
 | `npm run build`       | Production build                        |
 | `npm run start`       | Start production server                 |
 | `npm run verify`      | Run tests + lint:fix + typecheck in one |
+| `npm run cli`         | Run a command from `src/cli`            |
 | `npm run db:generate` | Generate migrations from schema         |
 | `npm run db:migrate`  | Run pending migrations                  |
 | `npm run db:push`     | Push schema directly (dev shortcut)     |

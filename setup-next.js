@@ -71,6 +71,8 @@ const SETUP_CONFIG = {
 		"@testing-library/jest-dom": "latest",
 		fishery: "latest",
 		"@types/node": `^${NODE_MAJOR}`,
+		tsx: "latest",
+		citty: "latest",
 		"@biomejs/biome": "latest",
 	},
 
@@ -167,6 +169,7 @@ const SETUP_CONFIG = {
 			packageJson.scripts["db:studio"] = "drizzle-kit studio";
 			packageJson.scripts.test = "vitest run";
 			packageJson.scripts["test:watch"] = "vitest";
+			packageJson.scripts.cli = "tsx scripts/cli/cli.ts";
 			packageJson.scripts.typecheck = "tsc --noEmit";
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";

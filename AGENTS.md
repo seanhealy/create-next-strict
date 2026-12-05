@@ -236,6 +236,9 @@ its own checks.
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
   works for `db:generate` / `db:migrate` out of the box, then imports
   `src/env.ts`
+- Command-line commands in `src/cli/` (each exports a citty `command`), run by
+  `npm run cli <command>` through the runner in `scripts/cli/` on `tsx`, with
+  `.env.local` loaded
 - Import alias `@/*` → `src/*`
 - namshub synced at scaffold time: its block at the top of `AGENTS.md`, its
   `ns-*` skills in `.claude/skills/`; Biome and Vitest skip those skills and
