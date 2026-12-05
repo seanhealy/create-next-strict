@@ -149,6 +149,12 @@ or streamed. `next build` fails on anything else.
 The docs matching the installed Next.js version are in
 `node_modules/next/dist/docs/`; start with `app/getting-started/caching.md`.
 
+## Routing
+
+Routes are typed (`typedRoutes` in `next.config.ts`): a `Link` `href` or a
+`router.push` to a route that doesn't exist fails `npm run typecheck`. A wrapper
+component types its `href` prop as `Route` from `next`.
+
 ## Coding Conventions
 
 - **Indentation:** Tabs (not spaces)
