@@ -25,6 +25,9 @@ const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 // Drizzle installs from the rc tag until its latest tag reaches this major.
 const DRIZZLE_STABLE_MAJOR = 1;
 
+// Shown where a dry run lists the Drizzle versions it would install.
+const DRIZZLE_DRY_RUN_VERSION = "<latest, or rc saved exact>";
+
 const STANDALONE_SVG_FILES = "**/*.svg";
 
 // The only files allowed to import the database client.
@@ -46,12 +49,14 @@ const AGENTS_FILES = "**/AGENTS.md";
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
+		"drizzle-orm": DRIZZLE_DRY_RUN_VERSION,
 		"@neondatabase/serverless": "latest",
 		"@next/env": "latest",
 	},
 
 	// NPM packages to install (dev dependencies)
 	devPackages: {
+		"drizzle-kit": DRIZZLE_DRY_RUN_VERSION,
 		vitest: "latest",
 		jsdom: "latest",
 		"@vitejs/plugin-react": "latest",
@@ -162,9 +167,12 @@ const SETUP_CONFIG = {
 	},
 };
 
-import { execSync } from "node:child_process";
+import { execFile, execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 // Resolve the templates directory relative to the script location
 const scriptDir = path.dirname(new URL(import.meta.url).pathname);
@@ -219,47 +227,55 @@ async function resolveNodeVersion() {
 	return release.version.slice(1);
 }
 
-// Install a Drizzle package at the newest stable release once 1.0 is out. Until
-// then, pin the release candidate exactly: a caret range over it would let npm
-// update to a snapshot build, since semver ranks `1.0.0-rc.5-ab785fc` above
-// `1.0.0-rc.6`.
-function installDrizzle(pkg, saveFlag) {
-	if (isDryRun) {
-		console.log(
-			`📝 Would install ${pkg}: latest if it is ${DRIZZLE_STABLE_MAJOR}.0.0 or newer, otherwise the rc version, saved exact`,
-		);
-		return;
-	}
+// Pin the rc exact: a caret range would let npm update to a snapshot build,
+// since semver ranks `1.0.0-rc.5-ab785fc` above `1.0.0-rc.6`.
+async function resolveDrizzleVersion(packageName) {
+	const { stdout } = await execFileAsync("npm", [
+		"view",
+		packageName,
+		"dist-tags",
+		"--json",
+	]);
+	const tags = JSON.parse(stdout);
 
-	let tags;
-	try {
-		tags = JSON.parse(
-			execSync(`npm view ${pkg} dist-tags --json`, { encoding: "utf8" }),
-		);
-	} catch (error) {
-		console.error(
-			`❌ Could not look up the dist-tags of ${pkg}:`,
-			error.message,
-		);
-		process.exit(1);
-	}
-
-	const stable = /^(\d+)\.\d+\.\d+$/u.exec(tags.latest);
+	const stable = /^(\d+)\.\d+\.\d+$/.exec(tags.latest);
 	if (stable && Number(stable[1]) >= DRIZZLE_STABLE_MAJOR) {
-		safeExecCommand(`npm i ${saveFlag} ${pkg}@latest`, `${pkg} installed`);
-		return;
+		return { version: "latest", exact: false };
+	}
+	if (!tags.rc) {
+		throw new Error(
+			`it has no ${DRIZZLE_STABLE_MAJOR}.x release and no rc tag`,
+		);
 	}
 
-	if (!tags.rc) {
-		console.error(
-			`❌ ${pkg} has no stable ${DRIZZLE_STABLE_MAJOR}.x release and no rc tag`,
+	return { version: tags.rc, exact: true };
+}
+
+// The npm install commands for a package list: release candidates go in their
+// own command, since --save-exact applies to every package in one.
+function installCommands(packages, baseCommand) {
+	const specs = Object.entries(packages).map(([packageName, version]) => {
+		const resolved = drizzleVersions[packageName];
+		return {
+			spec: `${packageName}@${resolved?.version ?? version}`,
+			exact: resolved?.exact ?? false,
+		};
+	});
+	return [false, true]
+		.map((exact) => ({
+			exact,
+			specs: specs.filter((entry) => entry.exact === exact),
+		}))
+		.filter(({ specs }) => specs.length > 0)
+		.map(({ exact, specs }) =>
+			[
+				baseCommand,
+				exact ? "--save-exact" : "",
+				...specs.map((entry) => entry.spec),
+			]
+				.filter(Boolean)
+				.join(" "),
 		);
-		process.exit(1);
-	}
-	safeExecCommand(
-		`npm i ${saveFlag} --save-exact ${pkg}@${tags.rc}`,
-		`${pkg}@${tags.rc} installed`,
-	);
 }
 
 // Parse command line arguments
@@ -321,6 +337,7 @@ console.log("🚀 Starting Next.js setup...\n");
 // Resolve the Node version to pin before anything changes. A dry run skips the
 // lookup so it stays offline.
 let nodeVersion;
+const drizzleVersions = {};
 if (!isDryRun) {
 	try {
 		nodeVersion = await resolveNodeVersion();
@@ -331,6 +348,27 @@ if (!isDryRun) {
 			error.cause?.message ?? error.message,
 		);
 		process.exit(1);
+	}
+
+	const drizzlePackageNames = Object.entries({
+		...SETUP_CONFIG.packages,
+		...SETUP_CONFIG.devPackages,
+	})
+		.filter(([, version]) => version === DRIZZLE_DRY_RUN_VERSION)
+		.map(([packageName]) => packageName);
+	for (const packageName of drizzlePackageNames) {
+		try {
+			drizzleVersions[packageName] = await resolveDrizzleVersion(packageName);
+			console.log(
+				`🟢 Installing ${packageName}@${drizzleVersions[packageName].version}\n`,
+			);
+		} catch (error) {
+			console.error(
+				`❌ Could not look up the version of ${packageName} from npm:`,
+				error.stderr?.toString().trim() || error.message,
+			);
+			process.exit(1);
+		}
 	}
 }
 
@@ -531,23 +569,12 @@ function safeModifyJsonFile(filePath, modifyFn, description) {
 
 // Step 1: Install packages
 console.log("📦 Installing packages...");
-installDrizzle("drizzle-orm", "");
-installDrizzle("drizzle-kit", "-D");
-const pkgs = Object.entries(SETUP_CONFIG.packages)
-	.map(([pkg, version]) => `${pkg}@${version}`)
-	.join(" ");
-if (pkgs) {
-	safeExecCommand(`npm i ${pkgs}`, "Dependencies installed successfully");
-}
-const devPkgs = Object.entries(SETUP_CONFIG.devPackages)
-	.map(([pkg, version]) => `${pkg}@${version}`)
-	.join(" ");
-if (devPkgs) {
-	safeExecCommand(
-		`npm i -D ${devPkgs}`,
-		"Dev dependencies installed successfully",
-	);
-}
+installCommands(SETUP_CONFIG.packages, "npm i").forEach((command) => {
+	safeExecCommand(command, "Dependencies installed successfully");
+});
+installCommands(SETUP_CONFIG.devPackages, "npm i -D").forEach((command) => {
+	safeExecCommand(command, "Dev dependencies installed successfully");
+});
 console.log();
 
 // Step 2: Apply template files
