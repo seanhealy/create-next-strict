@@ -183,22 +183,24 @@ CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
 Two pieces:
 
 - **`setup-next.js`** — single CLI script. Top of file is `SETUP_CONFIG`
-  (packages, devPackages, JSON modifiers, symlinks). Below that is the linear
-  pipeline: resolve Node version → scaffold → modify `package.json` → install →
-  copy templates and write `mise.toml` → mutate JSON configs → symlink → sync
-  namshub → lint:fix → test.
+  (packages, devPackages, JSON and text modifiers, symlinks). Below that is the
+  linear pipeline: resolve Node version → scaffold → modify `package.json` →
+  install → copy templates and write `mise.toml` → mutate JSON and text configs
+  → symlink → sync namshub → lint:fix → test.
 - **`templates/`** — directory whose layout mirrors the output project. Every
   file here is copied verbatim into the scaffolded project at the same relative
   path. Files whose name contains the `.append` marker (e.g.
   `.gitignore.append`, `README.append.md`) are appended to the existing target
   instead of overwriting.
 
-JSON modifiers in `SETUP_CONFIG.jsonModifications` run **after** template files
-are written, except `package.json`'s, which runs before the installs so
-`allowScripts` is in place when npm reviews install scripts. The rest run late
-so they can assume `create-next-app`'s defaults are present (e.g. `biome.json`
+JSON modifiers in `SETUP_CONFIG.jsonModifications` and text modifiers in
+`SETUP_CONFIG.textModifications` run **after** template files are written, so
+they can assume `create-next-app`'s defaults are present (e.g. `biome.json`
 already has a `files.includes` array — modifiers merge into it rather than
-replace).
+replace). The exception is the `package.json` modifier, which runs before the
+installs so `allowScripts` is in place when npm reviews install scripts. A text
+modifier takes the file's source and returns the new source, and throws when the
+anchor it edits isn't found.
 
 ## How to Extend
 
@@ -208,6 +210,7 @@ replace).
 | Add a new config file as-is                   | Drop into `templates/` at the desired path                 |
 | Append to a file create-next-app makes        | Name it `<target>.append` in `templates/`                  |
 | Modify JSON that create-next-app produces     | Add a function under `SETUP_CONFIG.jsonModifications`      |
+| Edit a non-JSON file create-next-app produces | Add a function under `SETUP_CONFIG.textModifications`      |
 | Add a new symlink                             | `SETUP_CONFIG.symlinks` (target → array of link paths)     |
 | Change the Node major                         | `NODE_MAJOR` in `setup-next.js`                            |
 | Update agent guidance for scaffolded projects | Edit `templates/AGENTS.append.md`                          |
