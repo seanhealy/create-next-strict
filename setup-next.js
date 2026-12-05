@@ -170,6 +170,8 @@ const SETUP_CONFIG = {
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";
 
+			packageJson.engines = { ...packageJson.engines, node: `^${NODE_MAJOR}` };
+
 			// mise.toml replaces Volta; drop the block older scaffolds carry.
 			delete packageJson.volta;
 
