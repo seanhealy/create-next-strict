@@ -22,11 +22,8 @@ const NODE_MAJOR = 26;
 // Node.js release index, the list mise's Node plugin reads versions from.
 const NODE_RELEASES_URL = "https://nodejs.org/dist/index.json";
 
-// Drizzle installs from the rc tag until its latest tag reaches this major.
-const DRIZZLE_STABLE_MAJOR = 1;
-
-// Shown where a dry run lists the Drizzle versions it would install.
-const DRIZZLE_DRY_RUN_VERSION = "<latest, or rc saved exact>";
+// Packages at this dist-tag go through resolveReleaseCandidate.
+const RELEASE_CANDIDATE_TAG = "rc";
 
 const STANDALONE_SVG_FILES = "**/*.svg";
 
@@ -49,14 +46,14 @@ const AGENTS_FILES = "**/AGENTS.md";
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
-		"drizzle-orm": DRIZZLE_DRY_RUN_VERSION,
+		"drizzle-orm": RELEASE_CANDIDATE_TAG,
 		"@neondatabase/serverless": "latest",
 		"@next/env": "latest",
 	},
 
 	// NPM packages to install (dev dependencies)
 	devPackages: {
-		"drizzle-kit": DRIZZLE_DRY_RUN_VERSION,
+		"drizzle-kit": RELEASE_CANDIDATE_TAG,
 		vitest: "latest",
 		jsdom: "latest",
 		"@vitejs/plugin-react": "latest",
@@ -229,7 +226,7 @@ async function resolveNodeVersion() {
 
 // Pin the rc exact: a caret range would let npm update to a snapshot build,
 // since semver ranks `1.0.0-rc.5-ab785fc` above `1.0.0-rc.6`.
-async function resolveDrizzleVersion(packageName) {
+async function resolveReleaseCandidate(packageName) {
 	const { stdout } = await execFileAsync("npm", [
 		"view",
 		packageName,
@@ -237,45 +234,41 @@ async function resolveDrizzleVersion(packageName) {
 		"--json",
 	]);
 	const tags = JSON.parse(stdout);
+	if (!tags[RELEASE_CANDIDATE_TAG]) {
+		throw new Error(`${packageName} has no ${RELEASE_CANDIDATE_TAG} tag`);
+	}
 
-	const stable = /^(\d+)\.\d+\.\d+$/.exec(tags.latest);
-	if (stable && Number(stable[1]) >= DRIZZLE_STABLE_MAJOR) {
+	const major = (version) => Number(version.split(".")[0]);
+	const latestIsStable = /^\d+\.\d+\.\d+$/.test(tags.latest);
+	if (
+		latestIsStable &&
+		major(tags.latest) >= major(tags[RELEASE_CANDIDATE_TAG])
+	) {
 		return { version: "latest", exact: false };
 	}
-	if (!tags.rc) {
-		throw new Error(
-			`it has no ${DRIZZLE_STABLE_MAJOR}.x release and no rc tag`,
-		);
-	}
 
-	return { version: tags.rc, exact: true };
+	return { version: tags[RELEASE_CANDIDATE_TAG], exact: true };
 }
 
-// The npm install commands for a package list: release candidates go in their
-// own command, since --save-exact applies to every package in one.
-function installCommands(packages, baseCommand) {
-	const specs = Object.entries(packages).map(([packageName, version]) => {
-		const resolved = drizzleVersions[packageName];
-		return {
-			spec: `${packageName}@${resolved?.version ?? version}`,
-			exact: resolved?.exact ?? false,
-		};
+// The npm install commands for a package list. --save-exact applies to every
+// package in a command, so the exact ones get their own.
+function installCommands(packages, baseCommand, releaseCandidates) {
+	const caretSpecs = [];
+	const exactSpecs = [];
+	Object.entries(packages).forEach(([packageName, version]) => {
+		const resolved = releaseCandidates[packageName];
+		const spec = `${packageName}@${resolved?.version ?? version}`;
+		(resolved?.exact ? exactSpecs : caretSpecs).push(spec);
 	});
-	return [false, true]
-		.map((exact) => ({
-			exact,
-			specs: specs.filter((entry) => entry.exact === exact),
-		}))
-		.filter(({ specs }) => specs.length > 0)
-		.map(({ exact, specs }) =>
-			[
-				baseCommand,
-				exact ? "--save-exact" : "",
-				...specs.map((entry) => entry.spec),
-			]
-				.filter(Boolean)
-				.join(" "),
-		);
+
+	const commands = [];
+	if (caretSpecs.length > 0) {
+		commands.push(`${baseCommand} ${caretSpecs.join(" ")}`);
+	}
+	if (exactSpecs.length > 0) {
+		commands.push(`${baseCommand} --save-exact ${exactSpecs.join(" ")}`);
+	}
+	return commands;
 }
 
 // Parse command line arguments
@@ -337,7 +330,7 @@ console.log("🚀 Starting Next.js setup...\n");
 // Resolve the Node version to pin before anything changes. A dry run skips the
 // lookup so it stays offline.
 let nodeVersion;
-const drizzleVersions = {};
+let releaseCandidates = {};
 if (!isDryRun) {
 	try {
 		nodeVersion = await resolveNodeVersion();
@@ -350,25 +343,31 @@ if (!isDryRun) {
 		process.exit(1);
 	}
 
-	const drizzlePackageNames = Object.entries({
-		...SETUP_CONFIG.packages,
-		...SETUP_CONFIG.devPackages,
-	})
-		.filter(([, version]) => version === DRIZZLE_DRY_RUN_VERSION)
-		.map(([packageName]) => packageName);
-	for (const packageName of drizzlePackageNames) {
-		try {
-			drizzleVersions[packageName] = await resolveDrizzleVersion(packageName);
-			console.log(
-				`🟢 Installing ${packageName}@${drizzleVersions[packageName].version}\n`,
-			);
-		} catch (error) {
-			console.error(
-				`❌ Could not look up the version of ${packageName} from npm:`,
-				error.stderr?.toString().trim() || error.message,
-			);
-			process.exit(1);
-		}
+	try {
+		const releaseCandidateNames = Object.entries({
+			...SETUP_CONFIG.packages,
+			...SETUP_CONFIG.devPackages,
+		})
+			.filter(([, version]) => version === RELEASE_CANDIDATE_TAG)
+			.map(([packageName]) => packageName);
+		const resolved = await Promise.all(
+			releaseCandidateNames.map(resolveReleaseCandidate),
+		);
+		releaseCandidates = Object.fromEntries(
+			releaseCandidateNames.map((packageName, index) => [
+				packageName,
+				resolved[index],
+			]),
+		);
+		Object.entries(releaseCandidates).forEach(([packageName, { version }]) => {
+			console.log(`🟢 Installing ${packageName}@${version}\n`);
+		});
+	} catch (error) {
+		console.error(
+			"❌ Could not look up the release candidate versions from npm:",
+			error.stderr?.trim() || error.message,
+		);
+		process.exit(1);
 	}
 }
 
@@ -569,10 +568,16 @@ function safeModifyJsonFile(filePath, modifyFn, description) {
 
 // Step 1: Install packages
 console.log("📦 Installing packages...");
-installCommands(SETUP_CONFIG.packages, "npm i").forEach((command) => {
-	safeExecCommand(command, "Dependencies installed successfully");
-});
-installCommands(SETUP_CONFIG.devPackages, "npm i -D").forEach((command) => {
+installCommands(SETUP_CONFIG.packages, "npm i", releaseCandidates).forEach(
+	(command) => {
+		safeExecCommand(command, "Dependencies installed successfully");
+	},
+);
+installCommands(
+	SETUP_CONFIG.devPackages,
+	"npm i -D",
+	releaseCandidates,
+).forEach((command) => {
 	safeExecCommand(command, "Dev dependencies installed successfully");
 });
 console.log();
