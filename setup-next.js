@@ -179,6 +179,10 @@ const SETUP_CONFIG = {
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";
 
+			// ES modules, so Vite loads vitest.config.ts as ESM instead of warning
+			// that it is ESM syntax in a CommonJS file.
+			packageJson.type = "module";
+
 			packageJson.engines = { ...packageJson.engines, node: `^${NODE_MAJOR}` };
 
 			// mise.toml replaces Volta; drop the block older scaffolds carry.
