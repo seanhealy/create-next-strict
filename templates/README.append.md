@@ -7,17 +7,18 @@ and customized with `setup-next.js` using the following choices:
 | Category             | Choice                                                                          |
 | -------------------- | ------------------------------------------------------------------------------- |
 | Language             | TypeScript                                                                      |
-| Linter               | [Biome](https://biomejs.dev/)                                                   |
+| Linter/Formatter     | [Biome](https://biomejs.dev/) (JS/TS/CSS/JSON/YAML/Markdown)                    |
 | React Compiler       | Enabled                                                                         |
+| Cache Components     | Enabled, with Partial Prefetching                                               |
 | CSS                  | CSS Modules (Tailwind opt-out)                                                  |
 | Project structure    | `src/` directory                                                                |
 | Router               | App Router                                                                      |
 | Import alias         | `@/*`                                                                           |
-| Database             | [Neon](https://neon.tech/) (Serverless Postgres)                                |
-| ORM                  | [Drizzle ORM](https://orm.drizzle.team/) 1.0 release candidate                  |
+| Database             | [Neon](https://neon.com/) (Serverless Postgres)                                 |
+| ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
+| Environment          | [zod](https://zod.dev/) schema in `src/env.ts`, checked on launch               |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
 | Test data            | [Fishery](https://github.com/thoughtbot/fishery) factories                      |
-| Formatter (MD/HTML)  | [Prettier](https://prettier.io/) (tabs, 80 col)                                 |
 | Node version manager | [mise](https://mise.jdx.dev/)                                                   |
 | Editor               | [Zed](https://zed.dev/) settings included                                       |
 
@@ -28,9 +29,9 @@ and customized with `setup-next.js` using the following choices:
 | `npm run dev`         | Start dev server (Turbopack)            |
 | `npm run build`       | Production build                        |
 | `npm run start`       | Start production server                 |
-| `npm run lint`        | Check with Biome + Prettier             |
+| `npm run lint`        | Check with Biome                        |
 | `npm run format`      | Auto-fix with Biome                     |
-| `npm run lint:fix`    | Auto-fix with Biome + Prettier          |
+| `npm run lint:fix`    | Auto-fix with Biome                     |
 | `npm run db:generate` | Generate migrations from schema         |
 | `npm run db:migrate`  | Run pending migrations                  |
 | `npm run db:push`     | Push schema directly (dev shortcut)     |
