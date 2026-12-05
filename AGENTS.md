@@ -172,12 +172,18 @@ CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
 
 ### Releasing
 
-Bump `version` in `package.json`, merge it, then tag the merge commit `vX.Y.Z`
-and push the tag. `.github/workflows/publish.yml` runs the verify checks and
-publishes to npm through trusted publishing (no stored token). It fails if the
-tag differs from `v` plus the `package.json` version. The trusted publisher
-(repository plus workflow filename `publish.yml`) must be set up on npmjs.com
-first.
+`main` is not protected, so a release is two commands:
+
+1. Run `npm version <major|minor|patch>`. It bumps `package.json`, commits and
+   tags `vX.Y.Z`.
+2. Run `git push --follow-tags`.
+
+`.github/workflows/publish.yml` then runs the verify checks and stages the
+version with `npm stage publish` through trusted publishing (no stored token).
+It fails if the tag differs from `v` plus the `package.json` version. Approve
+the staged version on npmjs.com with 2FA to publish it. The trusted publisher
+(repository plus workflow filename `publish.yml`, with "Allow npm publish"
+unticked) must be set up on npmjs.com first.
 
 ## Architecture
 

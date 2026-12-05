@@ -32,5 +32,5 @@ jobs:
       - name: Check tag matches package version
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
 
-      - name: Publish to npm
-        run: npm publish
+      - name: Stage on npm
+        run: npm stage publish
