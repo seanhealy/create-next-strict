@@ -13,7 +13,6 @@ export const cli = defineCommand({
 	subCommands: loadCommands,
 });
 
-/** Command names: the paths under src/cli, without the extension. */
 export async function listCommands(): Promise<string[]> {
 	const files = await Array.fromAsync(
 		glob("**/*.ts", {

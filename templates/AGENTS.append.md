@@ -98,9 +98,11 @@ scripts/
 - The path under `src/cli`, without `.ts`, is the command's name:
   `src/cli/users/list.ts` runs as `npm run cli users/list`. The runner is in
   `scripts/cli/`; keep it out of `src/cli`.
-- Every file in `src/cli` is a command and must export `command`, because the
-  runner imports them all to list them. Put helpers and shared code elsewhere,
-  for example `src/lib`.
+- Every `.ts` file in `src/cli` is a command and must export `command`, because
+  the runner imports them all to list them. Put helpers and shared code
+  elsewhere, for example `src/lib`.
+- A command must not throw when imported, because the runner imports every
+  command to list them. Do validation and other work inside `run`.
 - A command exports `command`, built with `defineCommand` from
   [citty](https://github.com/unjs/citty): `meta.description` for the listing,
   `args` for its flags and positional arguments, `run` for the work. citty

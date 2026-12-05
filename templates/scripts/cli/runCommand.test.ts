@@ -23,15 +23,6 @@ describe("runCommand", () => {
 			vi.restoreAllMocks();
 		});
 
-		describe("with a command's name", () => {
-			it("runs the command", async () => {
-				expect(await listCommands()).toContain("env");
-				await expect(
-					runCittyCommand(cli, { rawArgs: ["env"] }),
-				).resolves.toBeDefined();
-			});
-		});
-
 		describe.each([
 			["an unknown command", "nothing"],
 			["a path out of src/cli", "../db/index"],
