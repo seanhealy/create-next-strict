@@ -181,6 +181,10 @@ const SETUP_CONFIG = {
 
 			packageJson.engines = { ...packageJson.engines, node: `^${NODE_MAJOR}` };
 
+			// esbuild's install script checks the platform binary and falls back
+			// to fetching it when the optional dependency is missing.
+			packageJson.allowScripts = { ...packageJson.allowScripts, esbuild: true };
+
 			// mise.toml replaces Volta; drop the block older scaffolds carry.
 			delete packageJson.volta;
 
