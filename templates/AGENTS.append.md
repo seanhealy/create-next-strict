@@ -2,7 +2,7 @@
 
 - **Framework:** [Next.js](https://nextjs.org/) (App Router)
 - **Language:** TypeScript
-- **Database:** [Neon](https://neon.tech/) (Serverless Postgres)
+- **Database:** [Neon](https://neon.com/) (Serverless Postgres)
 - **ORM:** [Drizzle ORM](https://orm.drizzle.team/) 1.0, on the release
   candidate (`rc` tag) until 1.0 is final
 - **Linter/Formatter:** [Biome](https://biomejs.dev/) for
