@@ -232,7 +232,8 @@ its own checks.
   data (`src/factories/`)
 - Repository pattern for database access (`src/db/repositories/`); Biome's
   `noRestrictedImports` stops code outside `src/db/` importing the database
-  client (`@/db` or a relative path to it)
+  client (`@/db` or a relative path to it), except `scripts/console.ts`, which
+  preloads it for the REPL
 - Drizzle: the 1.0 release candidate saved exact until 1.0 is stable, then
   latest with a caret; on `neon-serverless` + `Pool` (transactions supported,
   unlike the HTTP driver); relations in
@@ -247,6 +248,10 @@ its own checks.
 - Command-line commands in `src/cli/` (each exports a citty `command`), run by
   `npm run cli <command>` through the runner in `scripts/cli/` on `tsx`, with
   `.env.local` loaded
+- `npm run console`: a Node REPL (`scripts/console.ts`, on `tsx`) with
+  `.env.local` loaded and `db` and the repositories as globals; read-only by
+  default (a `connect` handler on the pool sets
+  `default_transaction_read_only`), `npm run console -- --write` opts out
 - Import alias `@/*` → `src/*`
 - namshub synced at scaffold time: its block at the top of `AGENTS.md`, its
   `ns-*` skills in `.claude/skills/`; Biome and Vitest skip those skills and
