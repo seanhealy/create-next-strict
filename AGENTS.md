@@ -166,6 +166,10 @@ also run `npm run test:seed` followed by `cd test-app && npm run verify` — tha
 confirms the scaffolded project's own typecheck + lint + tests all pass against
 a real, freshly created Next.js project.
 
+CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
+`main`: `npm run lint` and `npm test` in one job, and `npm run test:seed` then
+`cd test-app && npm run verify` in another.
+
 ## Architecture
 
 Two pieces:
