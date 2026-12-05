@@ -43,6 +43,14 @@ const DATABASE_CLIENT_IMPORTS = [
 
 const AGENTS_FILES = "**/AGENTS.md";
 
+// Writes the namshub block into AGENTS.md and the shared ns-* skills into
+// .claude/skills/.
+const NAMSHUB_SYNC_CMD = "npx --yes github:seanhealy/namshub";
+
+// Paths namshub and Claude Code write, which the project doesn't own: the
+// synced ns-* skills and Claude's worktrees.
+const UNOWNED_CLAUDE_PATHS = [".claude/worktrees", ".claude/skills/ns-*"];
+
 const SETUP_CONFIG = {
 	// NPM packages to install (production dependencies)
 	packages: {
@@ -79,7 +87,12 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
-			config.markdown = { formatter: { proseWrap: "always" } };
+			// Skills and rules under .claude open with YAML frontmatter, which
+			// the formatter would otherwise reflow as prose.
+			config.markdown = {
+				parser: { frontmatter: true },
+				formatter: { proseWrap: "always" },
+			};
 
 			// AGENTS.md keeps its line breaks as written, so blocks other tools
 			// write into it stay as they wrote them.
@@ -88,9 +101,15 @@ const SETUP_CONFIG = {
 				markdown: { formatter: { proseWrap: "preserve" } },
 			});
 
-			if (!config.files.includes.includes("!.claude")) {
-				config.files.includes.push("!.claude");
-			}
+			// Older scaffolds excluded all of .claude.
+			config.files.includes = config.files.includes.filter(
+				(glob) => glob !== "!.claude",
+			);
+			UNOWNED_CLAUDE_PATHS.map((unownedPath) => `!${unownedPath}`)
+				.filter((glob) => !config.files.includes.includes(glob))
+				.forEach((glob) => {
+					config.files.includes.push(glob);
+				});
 
 			// Everything outside src/db reaches the database through a
 			// repository (see AGENTS.md).
@@ -115,7 +134,7 @@ const SETUP_CONFIG = {
 			});
 
 			// Allow multiple beforeEach/afterEach hooks per describe so each
-			// hook can stay single-concern (see docs/TESTING.md).
+			// hook can stay single-concern (see the ns-testing skill).
 			config.linter.rules.suspicious = {
 				...(config.linter.rules.suspicious ?? {}),
 				noDuplicateTestHooks: "off",
@@ -313,9 +332,11 @@ What it does:
 - Installs Vitest + Testing Library for unit/component testing
 - Installs Drizzle ORM + Neon PostgreSQL with repository pattern
 - Validates environment variables with a zod schema when the app launches
-- Updates biome.json to use tabs, format Markdown and add property sorting
+- Updates biome.json to use tabs, format Markdown and add CSS property sorting
 - Adds mise to pin the Node version
 - Creates Zed editor settings for Biome integration
+- Syncs namshub: shared agent rules in AGENTS.md and ns-* skills in
+  .claude/skills/
 
 Usage:
   create-next-strict              Run setup (scaffold if needed + apply defaults)
@@ -676,7 +697,12 @@ if (SETUP_CONFIG.symlinks) {
 	console.log();
 }
 
-// Step 6: Run lint:fix to ensure clean state
+// Step 6: Sync namshub
+console.log("📜 Syncing namshub...");
+safeExecCommand(NAMSHUB_SYNC_CMD, "Synced namshub");
+console.log();
+
+// Step 7: Run lint:fix to ensure clean state
 if (!isDryRun) {
 	console.log("🧹 Running lint:fix to ensure clean state...");
 	try {
@@ -690,7 +716,7 @@ if (!isDryRun) {
 	console.log("🧹 Would run: npm run lint:fix\n");
 }
 
-// Step 7: Run tests to verify setup
+// Step 8: Run tests to verify setup
 if (!isDryRun) {
 	console.log("🧪 Running tests to verify setup...");
 	try {
@@ -704,7 +730,7 @@ if (!isDryRun) {
 	console.log("🧪 Would run: npm run test\n");
 }
 
-// Step 8: Summary
+// Step 9: Summary
 if (isDryRun) {
 	console.log("🔍 PREVIEW COMPLETED - No actual changes were made\n");
 	console.log("📝 Would make these changes:");
@@ -748,6 +774,8 @@ if (SETUP_CONFIG.symlinks) {
 		}
 	});
 }
+
+console.log("  • Synced the namshub block into AGENTS.md and the ns-* skills");
 
 if (!isDryRun) {
 	console.log("\n💡 You can now run:");
