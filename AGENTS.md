@@ -172,7 +172,7 @@ Two pieces:
 - **`setup-next.js`** — single CLI script. Top of file is `SETUP_CONFIG`
   (packages, devPackages, JSON modifiers, symlinks). Below that is the linear
   pipeline: resolve Node version → scaffold → install → copy templates and write
-  `mise.toml` → mutate JSON configs → symlink → lint:fix → test.
+  `mise.toml` → mutate JSON configs → symlink → sync namshub → lint:fix → test.
 - **`templates/`** — directory whose layout mirrors the output project. Every
   file here is copied verbatim into the scaffolded project at the same relative
   path. Files whose name contains the `.append` marker (e.g.
@@ -231,4 +231,7 @@ its own checks.
   works for `db:generate` / `db:migrate` out of the box, then imports
   `src/env.ts`
 - Import alias `@/*` → `src/*`
+- namshub synced at scaffold time: its block at the top of `AGENTS.md`, its
+  `ns-*` skills in `.claude/skills/`; Biome and Vitest skip those skills and
+  `.claude/worktrees`, but see the project's own skills
 - `npm run verify` runs `test → lint:fix → typecheck` (fail-fast on tests)
