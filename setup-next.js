@@ -185,6 +185,14 @@ const SETUP_CONFIG = {
 		},
 	},
 
+	// Plain-text file modifications. create-next-app writes next.config.ts and
+	// has no flag for these options, and an append can't reach inside the
+	// config object.
+	textModifications: {
+		"next.config.ts": (source) =>
+			addConfigProperty(source, "typedRoutes", "true"),
+	},
+
 	// Symlinks to create (target -> link path)
 	// These are relative symlinks so they work in any checkout location
 	symlinks: {
@@ -223,6 +231,18 @@ function addOverride(config, override) {
 		override.includes.every((glob) => existing.includes?.includes(glob)),
 	);
 	if (!exists) config.overrides.push(override);
+}
+
+// Add `name: value,` as the first property of the nextConfig object literal
+// create-next-app writes, unless the config already sets it. Throws when that
+// object isn't there, so a change in create-next-app's output fails the setup.
+function addConfigProperty(source, name, value) {
+	if (new RegExp(`\\b${name}\\s*:`).test(source)) return source;
+	const objectStart = /const nextConfig: NextConfig = \{/;
+	if (!objectStart.test(source)) {
+		throw new Error(`no "const nextConfig: NextConfig = {" to add ${name} to`);
+	}
+	return source.replace(objectStart, (match) => `${match}\n${name}: ${value},`);
 }
 
 // Find the newest release of NODE_MAJOR. The index lists releases newest
@@ -598,6 +618,27 @@ function safeModifyJsonFile(filePath, modifyFn, description) {
 	}
 }
 
+// Helper function to safely modify a plain-text file
+function safeModifyTextFile(filePath, modifyFn, description) {
+	if (!fs.existsSync(filePath)) {
+		console.log(`⚠️  ${filePath} not found, skipping ${description}`);
+		return;
+	}
+
+	try {
+		const originalContent = fs.readFileSync(filePath, "utf8");
+		safeWriteFile(
+			filePath,
+			modifyFn(originalContent),
+			description,
+			originalContent,
+		);
+	} catch (error) {
+		console.error(`❌ Failed to modify ${filePath}:`, error.message);
+		if (!isDryRun) process.exit(1);
+	}
+}
+
 // Step 1: Install packages
 console.log("📦 Installing packages...");
 installCommands(SETUP_CONFIG.packages, "npm i", releaseCandidates).forEach(
@@ -666,6 +707,11 @@ Object.entries(SETUP_CONFIG.jsonModifications).forEach(
 	([filePath, modifyFn]) => {
 		const fileName = filePath.split("/").pop();
 		safeModifyJsonFile(filePath, modifyFn, `Updated ${fileName}`);
+	},
+);
+Object.entries(SETUP_CONFIG.textModifications).forEach(
+	([filePath, modifyFn]) => {
+		safeModifyTextFile(filePath, modifyFn, `Updated ${filePath}`);
 	},
 );
 console.log();
@@ -754,7 +800,10 @@ const packageNames = [
 	...Object.keys(SETUP_CONFIG.devPackages),
 ];
 const fileNames = templateFiles.filter((f) => !f.includes(APPEND_MARKER));
-const jsonFiles = Object.keys(SETUP_CONFIG.jsonModifications);
+const modifiedFiles = [
+	...Object.keys(SETUP_CONFIG.jsonModifications),
+	...Object.keys(SETUP_CONFIG.textModifications),
+];
 
 if (initMode) {
 	console.log(
@@ -768,7 +817,7 @@ fileNames.forEach((file) => {
 console.log(
 	`  • Created mise.toml pinning Node ${nodeVersion ?? `${NODE_MAJOR}.x`}`,
 );
-jsonFiles.forEach((file) => {
+modifiedFiles.forEach((file) => {
 	console.log(`  • Updated ${file}`);
 });
 templateFiles

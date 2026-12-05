@@ -1,7 +1,3 @@
 // Fails next dev, build and start on launch when an environment variable in
 // src/env.ts is missing or invalid.
 import "./src/env";
-
-// create-next-app has no flag for typed routes. Makes a Link href or
-// router.push to a route that doesn't exist a type error.
-nextConfig.typedRoutes = true;
