@@ -18,7 +18,14 @@ async function main() {
 	const writable = process.argv.includes("--write");
 	if (!writable) {
 		pool.on("connect", (client: PoolClient) => {
-			client.query("SET default_transaction_read_only = on");
+			// Fail closed: a connection that missed the SET would be writable
+			// while the banner says read-only.
+			client
+				.query("SET default_transaction_read_only = on")
+				.catch((error: Error) => {
+					console.error(`Console: read-only setup failed: ${error.message}`);
+					process.exit(1);
+				});
 		});
 	}
 	console.log(
