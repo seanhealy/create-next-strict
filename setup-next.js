@@ -10,6 +10,9 @@
 const CREATE_NEXT_APP_CMD =
 	"npx create-next-app@latest . --ts --biome --react-compiler --no-tailwind --src-dir --app --import-alias @/*";
 
+// Shell convention for a process ended by Ctrl-C: 128 + signal number 2
+const SIGINT_EXIT_CODE = 130;
+
 // File name convention: files containing this marker get appended to the target
 // e.g. "README.append.md" → append to "README.md"
 // e.g. ".gitignore.append" → append to ".gitignore"
@@ -441,18 +444,28 @@ if (initMode) {
 	if (isDryRun) {
 		console.log(`📝 Would run: ${CREATE_NEXT_APP_CMD}`);
 	} else {
+		// execSync blocks the event loop, so Node's default Ctrl-C handling would
+		// kill this process before the restore below runs. With a listener set, the
+		// child still gets the signal from the terminal and exits, execSync throws,
+		// and the catch restores the README.
+		const ignoreInterrupt = () => {};
+		process.on("SIGINT", ignoreInterrupt);
 		try {
 			console.log(`🔧 Running: ${CREATE_NEXT_APP_CMD}`);
 			execSync(CREATE_NEXT_APP_CMD, { stdio: "inherit" });
 			console.log("✅ Next.js project scaffolded successfully");
 		} catch (error) {
+			console.error("❌ Failed to scaffold Next.js project:", error.message);
 			if (stashedReadme) {
 				fs.copyFileSync(stashedReadme, "README.md");
 				fs.rmSync(path.dirname(stashedReadme), { recursive: true });
-				console.error(`❌ README.md restored from ${stashedReadme}`);
+				console.error("📦 README.md restored");
 			}
-			console.error("❌ Failed to scaffold Next.js project:", error.message);
-			process.exit(1);
+			const wasInterrupted =
+				error.signal === "SIGINT" || error.status === SIGINT_EXIT_CODE;
+			process.exit(wasInterrupted ? SIGINT_EXIT_CODE : 1);
+		} finally {
+			process.off("SIGINT", ignoreInterrupt);
 		}
 
 		if (stashedReadme) {
