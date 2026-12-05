@@ -376,6 +376,13 @@ if (isDryRun) {
 
 console.log("🚀 Starting Next.js setup...\n");
 
+const runningNodeMajor = Number(process.versions.node.split(".")[0]);
+if (runningNodeMajor !== NODE_MAJOR) {
+	console.warn(
+		`⚠️  Running on Node ${process.versions.node}, but generated projects pin Node ${NODE_MAJOR}.\n   The lockfile will be written by this Node's npm and may churn when\n   reinstalled on Node ${NODE_MAJOR}.\n`,
+	);
+}
+
 // Resolve the Node version and release candidate versions before anything
 // changes. A dry run skips the lookups so it stays offline.
 let nodeVersion;
