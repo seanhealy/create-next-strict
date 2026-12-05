@@ -25,6 +25,9 @@ jobs:
 
       - name: Run typecheck
         run: npm run typecheck
+        env:
+          # next typegen loads next.config.ts, which validates src/env.ts. It never connects.
+          DATABASE_URL: postgresql://typecheck@localhost/never-used
 
       - name: Run lint
         run: npm run lint
