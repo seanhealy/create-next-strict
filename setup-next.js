@@ -47,6 +47,8 @@ const DATABASE_CLIENT_IMPORTS = [
 
 const AGENTS_FILES = "**/AGENTS.md";
 
+const PACKAGE_JSON = "package.json";
+
 // Writes the namshub block into AGENTS.md and the shared ns-* skills into
 // .claude/skills/.
 const NAMSHUB_SYNC_CMD = "npx --yes github:seanhealy/namshub";
@@ -161,7 +163,7 @@ const SETUP_CONFIG = {
 		},
 
 		// Package.json modifications
-		"package.json": (packageJson) => {
+		[PACKAGE_JSON]: (packageJson) => {
 			// Update scripts
 			if (!packageJson.scripts) packageJson.scripts = {};
 			packageJson.scripts.lint = "biome check";
@@ -184,6 +186,10 @@ const SETUP_CONFIG = {
 			packageJson.type = "module";
 
 			packageJson.engines = { ...packageJson.engines, node: `^${NODE_MAJOR}` };
+
+			// esbuild's install script checks the platform binary and falls back
+			// to fetching it when the optional dependency is missing.
+			packageJson.allowScripts = { ...packageJson.allowScripts, esbuild: true };
 
 			// mise.toml replaces Volta; drop the block older scaffolds carry.
 			delete packageJson.volta;
@@ -347,7 +353,7 @@ const isDryRun = args.includes("--dry-run") || args.includes("-d");
 const showHelp = args.includes("--help") || args.includes("-h");
 
 // Auto-detect: scaffold if no package.json exists
-const initMode = !fs.existsSync("package.json");
+const initMode = !fs.existsSync(PACKAGE_JSON);
 
 if (showHelp) {
 	console.log(`Next.js Setup Script
@@ -678,8 +684,22 @@ function safeModifyFile(filePath, transform, description) {
 	}
 }
 
-// Step 1: Install packages
+function safeModifyJsonFile(filePath, modifyFn, description) {
+	safeModifyFile(
+		filePath,
+		(content) => JSON.stringify(modifyFn(JSON.parse(content)), null, 2),
+		description,
+	);
+}
+
+// Step 1: Install packages. package.json is modified first so its
+// allowScripts approvals are in place before npm reviews install scripts.
 console.log("📦 Installing packages...");
+safeModifyJsonFile(
+	PACKAGE_JSON,
+	SETUP_CONFIG.jsonModifications[PACKAGE_JSON],
+	`Updated ${PACKAGE_JSON}`,
+);
 installCommands(SETUP_CONFIG.packages, "npm i", releaseCandidates).forEach(
 	(command) => {
 		safeExecCommand(command, "Dependencies installed successfully");
@@ -736,22 +756,19 @@ console.log();
 
 // Step 3: Modify JSON config files. biome.json is first migrated to the
 // installed Biome, since create-next-app writes it for the older one it pins.
+// package.json was already modified in Step 1.
 console.log("⚙️  Modifying JSON config files...");
 if (fs.existsSync("biome.json")) {
 	safeExecCommand("npx biome migrate --write", "Migrated biome.json");
 } else {
 	console.log("⚠️  biome.json not found, skipping migration");
 }
-Object.entries(SETUP_CONFIG.jsonModifications).forEach(
-	([filePath, modifyFn]) => {
+Object.entries(SETUP_CONFIG.jsonModifications)
+	.filter(([filePath]) => filePath !== PACKAGE_JSON)
+	.forEach(([filePath, modifyFn]) => {
 		const fileName = filePath.split("/").pop();
-		safeModifyFile(
-			filePath,
-			(content) => JSON.stringify(modifyFn(JSON.parse(content)), null, 2),
-			`Updated ${fileName}`,
-		);
-	},
-);
+		safeModifyJsonFile(filePath, modifyFn, `Updated ${fileName}`);
+	});
 Object.entries(SETUP_CONFIG.textModifications).forEach(
 	([filePath, modifyFn]) => {
 		safeModifyFile(filePath, modifyFn, `Updated ${filePath}`);
