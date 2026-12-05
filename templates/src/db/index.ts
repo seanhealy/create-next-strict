@@ -1,7 +1,7 @@
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { assertValue } from "@/utilities/assertValue";
-import * as schema from "./schema";
+import { relations } from "./relations";
 
 const pool = new Pool({
 	connectionString: assertValue(
@@ -10,4 +10,4 @@ const pool = new Pool({
 	),
 });
 
-export const db = drizzle(pool, { schema });
+export const db = drizzle({ client: pool, relations });
