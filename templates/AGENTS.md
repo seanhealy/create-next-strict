@@ -26,7 +26,7 @@ src/
 │   ├── page.tsx
 │   ├── dashboard/
 │   │   ├── page.tsx
-│   │   └── _components/                         # Scoped components, used only by /dashboard
+│   │   └── _components/                # Scoped components, used only by /dashboard
 │   │       └── <Name>/
 │   │           ├── index.ts
 │   │           ├── <Name>.tsx
