@@ -403,9 +403,34 @@ if (!isDryRun) {
 	}
 }
 
+// create-next-app refuses a folder that already has a README.md, which a new
+// GitHub repository has by default, and README.old.md would conflict just the
+// same. So the README is held in memory while it scaffolds, then written back
+// as README.old.md.
+function takeReadme() {
+	if (!fs.existsSync("README.md")) return undefined;
+
+	if (fs.existsSync("README.old.md")) {
+		console.error(
+			"❌ README.md exists, but README.old.md is already there. Move or delete one of them and run again.",
+		);
+		process.exit(1);
+	}
+
+	if (isDryRun) {
+		console.log("📝 Would move README.md to README.old.md");
+		return undefined;
+	}
+
+	const readme = fs.readFileSync("README.md");
+	fs.rmSync("README.md");
+	return readme;
+}
+
 // Step 0: Scaffold project with create-next-app (if no package.json)
 if (initMode) {
 	console.log("🏗️  No package.json found — scaffolding Next.js project...");
+	const readme = takeReadme();
 
 	if (isDryRun) {
 		console.log(`📝 Would run: ${CREATE_NEXT_APP_CMD}`);
@@ -415,8 +440,14 @@ if (initMode) {
 			execSync(CREATE_NEXT_APP_CMD, { stdio: "inherit" });
 			console.log("✅ Next.js project scaffolded successfully");
 		} catch (error) {
+			if (readme) fs.writeFileSync("README.md", readme);
 			console.error("❌ Failed to scaffold Next.js project:", error.message);
 			process.exit(1);
+		}
+
+		if (readme) {
+			fs.writeFileSync("README.old.md", readme);
+			console.log("📦 Moved README.md to README.old.md");
 		}
 	}
 
