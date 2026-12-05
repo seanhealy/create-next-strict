@@ -176,8 +176,8 @@ const SETUP_CONFIG = {
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";
 
-			// ES modules, so Vite and the tsx scripts load the project's .js and
-			// .ts files as ESM instead of warning about CommonJS.
+			// ES modules, so Vite loads vitest.config.ts as ESM instead of warning
+			// that it is ESM syntax in a CommonJS file.
 			packageJson.type = "module";
 
 			packageJson.engines = { ...packageJson.engines, node: `^${NODE_MAJOR}` };
