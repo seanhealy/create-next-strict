@@ -730,6 +730,7 @@ console.log();
 
 // Step 3: Modify JSON config files. biome.json is first migrated to the
 // installed Biome, since create-next-app writes it for the older one it pins.
+// package.json was already modified in Step 1.
 console.log("⚙️  Modifying JSON config files...");
 if (fs.existsSync("biome.json")) {
 	safeExecCommand("npx biome migrate --write", "Migrated biome.json");

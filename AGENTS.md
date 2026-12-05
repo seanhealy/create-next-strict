@@ -184,8 +184,9 @@ Two pieces:
 
 - **`setup-next.js`** — single CLI script. Top of file is `SETUP_CONFIG`
   (packages, devPackages, JSON modifiers, symlinks). Below that is the linear
-  pipeline: resolve Node version → scaffold → install → copy templates and write
-  `mise.toml` → mutate JSON configs → symlink → sync namshub → lint:fix → test.
+  pipeline: resolve Node version → scaffold → modify `package.json` → install →
+  copy templates and write `mise.toml` → mutate JSON configs → symlink → sync
+  namshub → lint:fix → test.
 - **`templates/`** — directory whose layout mirrors the output project. Every
   file here is copied verbatim into the scaffolded project at the same relative
   path. Files whose name contains the `.append` marker (e.g.
@@ -193,9 +194,11 @@ Two pieces:
   instead of overwriting.
 
 JSON modifiers in `SETUP_CONFIG.jsonModifications` run **after** template files
-are written, so they can assume `create-next-app`'s defaults are present (e.g.
-`biome.json` already has a `files.includes` array — modifiers merge into it
-rather than replace).
+are written, except `package.json`'s, which runs before the installs so
+`allowScripts` is in place when npm reviews install scripts. The rest run late
+so they can assume `create-next-app`'s defaults are present (e.g. `biome.json`
+already has a `files.includes` array — modifiers merge into it rather than
+replace).
 
 ## How to Extend
 
@@ -218,14 +221,14 @@ its own checks.
 ## Conventions Enforced in Generated Projects
 
 - Tabs (not spaces), 80-column line width
-- Biome for JS/TS/CSS/JSON/YAML/Markdown (Markdown wrapped at 80 columns,
-  except `AGENTS.md`, which keeps its line breaks as written; frontmatter parsed
-  as YAML, so skills and rules keep theirs); HTML left unformatted
+- Biome for JS/TS/CSS/JSON/YAML/Markdown (Markdown wrapped at 80 columns, except
+  `AGENTS.md`, which keeps its line breaks as written; frontmatter parsed as
+  YAML, so skills and rules keep theirs); HTML left unformatted
 - Biome installed at latest, and `biome.json` brought up to it by
   `biome migrate`; `next` + `react` lint domains on (from create-next-app);
   `noDuplicateTestHooks` off (so single-concern `beforeEach` hooks are allowed —
-  see the ns-testing skill); `noSvgWithoutTitle` off for standalone
-  `.svg` files only (their `<img>` alt text names them)
+  see the ns-testing skill); `noSvgWithoutTitle` off for standalone `.svg` files
+  only (their `<img>` alt text names them)
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
 - Vitest + Testing Library for unit/component tests; Fishery factories for test
@@ -236,8 +239,8 @@ its own checks.
   preloads it for the REPL
 - Drizzle: the 1.0 release candidate saved exact until 1.0 is stable, then
   latest with a caret; on `neon-serverless` + `Pool` (transactions supported,
-  unlike the HTTP driver); relations in
-  `src/db/relations.ts` via `defineRelations`
+  unlike the HTTP driver); relations in `src/db/relations.ts` via
+  `defineRelations`
 - Environment variables validated by one zod schema in `src/env.ts`;
   `next.config.ts` imports it (via `templates/next.config.ts.append`) so
   `next dev`, `next build` and `next start` fail on launch when one is missing
