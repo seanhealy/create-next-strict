@@ -164,12 +164,9 @@ const SETUP_CONFIG = {
 	},
 };
 
-import { execFile, execSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
-
-const execFileAsync = promisify(execFile);
 
 // Resolve the templates directory relative to the script location
 const scriptDir = path.dirname(new URL(import.meta.url).pathname);
@@ -224,41 +221,61 @@ async function resolveNodeVersion() {
 	return release.version.slice(1);
 }
 
-// Pin the rc exact: a caret range would let npm update to a snapshot build,
+// Install latest once it is a stable release at or above the rc's major. Until
+// then pin the rc exact: a caret range would let npm update to a snapshot build,
 // since semver ranks `1.0.0-rc.5-ab785fc` above `1.0.0-rc.6`.
-async function resolveReleaseCandidate(packageName) {
-	const { stdout } = await execFileAsync("npm", [
-		"view",
-		packageName,
-		"dist-tags",
-		"--json",
-	]);
-	const tags = JSON.parse(stdout);
-	if (!tags[RELEASE_CANDIDATE_TAG]) {
-		throw new Error(`${packageName} has no ${RELEASE_CANDIDATE_TAG} tag`);
+function resolveReleaseCandidate(packageName) {
+	const tags = JSON.parse(
+		execSync(`npm view ${packageName} dist-tags --json`, { encoding: "utf8" }),
+	);
+	const releaseCandidate = tags[RELEASE_CANDIDATE_TAG];
+	const stableVersionPattern = /^\d+\.\d+\.\d+$/;
+	const latest = stableVersionPattern.test(tags.latest)
+		? tags.latest
+		: undefined;
+	function major(version) {
+		return Number(version.split(".")[0]);
 	}
 
-	const major = (version) => Number(version.split(".")[0]);
-	const latestIsStable = /^\d+\.\d+\.\d+$/.test(tags.latest);
 	if (
-		latestIsStable &&
-		major(tags.latest) >= major(tags[RELEASE_CANDIDATE_TAG])
+		releaseCandidate &&
+		(!latest || major(releaseCandidate) > major(latest))
 	) {
-		return { version: "latest", exact: false };
+		return releaseCandidate;
 	}
+	if (latest) return "latest";
 
-	return { version: tags[RELEASE_CANDIDATE_TAG], exact: true };
+	throw new Error(
+		`${packageName} has no stable release and no ${RELEASE_CANDIDATE_TAG} tag`,
+	);
 }
 
-// The npm install commands for a package list. --save-exact applies to every
-// package in a command, so the exact ones get their own.
+// Look up every package at the release candidate tag. Returns each one's
+// version to install: "latest", or the rc version to save exact.
+function resolveReleaseCandidates() {
+	const versions = {};
+	Object.entries({
+		...SETUP_CONFIG.packages,
+		...SETUP_CONFIG.devPackages,
+	})
+		.filter(([, version]) => version === RELEASE_CANDIDATE_TAG)
+		.forEach(([packageName]) => {
+			versions[packageName] = resolveReleaseCandidate(packageName);
+			console.log(`🟢 Installing ${packageName}@${versions[packageName]}\n`);
+		});
+	return versions;
+}
+
+// --save-exact applies to every package in a command, so the exact ones get
+// their own.
 function installCommands(packages, baseCommand, releaseCandidates) {
 	const caretSpecs = [];
 	const exactSpecs = [];
 	Object.entries(packages).forEach(([packageName, version]) => {
 		const resolved = releaseCandidates[packageName];
-		const spec = `${packageName}@${resolved?.version ?? version}`;
-		(resolved?.exact ? exactSpecs : caretSpecs).push(spec);
+		const spec = `${packageName}@${resolved ?? version}`;
+		const exact = resolved !== undefined && resolved !== "latest";
+		(exact ? exactSpecs : caretSpecs).push(spec);
 	});
 
 	const commands = [];
@@ -327,8 +344,8 @@ if (isDryRun) {
 
 console.log("🚀 Starting Next.js setup...\n");
 
-// Resolve the Node version to pin before anything changes. A dry run skips the
-// lookup so it stays offline.
+// Resolve the Node version and release candidate versions before anything
+// changes. A dry run skips the lookups so it stays offline.
 let nodeVersion;
 let releaseCandidates = {};
 if (!isDryRun) {
@@ -344,24 +361,7 @@ if (!isDryRun) {
 	}
 
 	try {
-		const releaseCandidateNames = Object.entries({
-			...SETUP_CONFIG.packages,
-			...SETUP_CONFIG.devPackages,
-		})
-			.filter(([, version]) => version === RELEASE_CANDIDATE_TAG)
-			.map(([packageName]) => packageName);
-		const resolved = await Promise.all(
-			releaseCandidateNames.map(resolveReleaseCandidate),
-		);
-		releaseCandidates = Object.fromEntries(
-			releaseCandidateNames.map((packageName, index) => [
-				packageName,
-				resolved[index],
-			]),
-		);
-		Object.entries(releaseCandidates).forEach(([packageName, { version }]) => {
-			console.log(`🟢 Installing ${packageName}@${version}\n`);
-		});
+		releaseCandidates = resolveReleaseCandidates();
 	} catch (error) {
 		console.error(
 			"❌ Could not look up the release candidate versions from npm:",
