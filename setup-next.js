@@ -89,7 +89,12 @@ const SETUP_CONFIG = {
 				lineWidth: 80,
 			};
 
-			config.markdown = { formatter: { proseWrap: "always" } };
+			// Skills and rules under .claude open with YAML frontmatter, which
+			// the formatter would otherwise reflow as prose.
+			config.markdown = {
+				parser: { frontmatter: true },
+				formatter: { proseWrap: "always" },
+			};
 
 			// AGENTS.md keeps its line breaks as written, so blocks other tools
 			// write into it stay as they wrote them.
@@ -131,7 +136,7 @@ const SETUP_CONFIG = {
 			});
 
 			// Allow multiple beforeEach/afterEach hooks per describe so each
-			// hook can stay single-concern (see docs/TESTING.md).
+			// hook can stay single-concern (see the ns-testing skill).
 			config.linter.rules.suspicious = {
 				...(config.linter.rules.suspicious ?? {}),
 				noDuplicateTestHooks: "off",

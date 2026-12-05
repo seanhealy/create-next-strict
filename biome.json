@@ -26,6 +26,9 @@
 		}
 	},
 	"markdown": {
+		"parser": {
+			"frontmatter": true
+		},
 		"formatter": {
 			"proseWrap": "always"
 		}
