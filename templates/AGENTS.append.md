@@ -155,8 +155,6 @@ The docs matching the installed Next.js version are in
 - **Line width:** 80 columns
 - **Import alias:** `@/*` maps to `src/*`
 - **Imports:** Auto-organized by Biome
-- **Modules:** The project is ES modules (`"type": "module"`). Import a CommonJS
-  package such as `@next/env` by its default export where named exports fail.
 - **Terminology:** One concept, one name. docs/TERMINOLOGY.md says which; add to
   it when a concept gets a name.
 - **File references in conversation text** use project-relative paths (e.g.,
