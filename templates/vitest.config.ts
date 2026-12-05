@@ -9,7 +9,11 @@ export default defineConfig({
 	test: {
 		environment: "jsdom",
 		setupFiles: ["./vitest.setup.ts"],
-		exclude: [...configDefaults.exclude, ".claude/worktrees/**"],
+		exclude: [
+			...configDefaults.exclude,
+			".claude/worktrees/**",
+			".claude/skills/ns-*/**",
+		],
 		env: {
 			DATABASE_URL: "postgresql://tests@localhost/never-used",
 		},

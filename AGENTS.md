@@ -173,7 +173,7 @@ Two pieces:
 - **`setup-next.js`** — single CLI script. Top of file is `SETUP_CONFIG`
   (packages, devPackages, JSON modifiers, symlinks). Below that is the linear
   pipeline: resolve Node version → scaffold → install → copy templates and write
-  `mise.toml` → mutate JSON configs → symlink → lint:fix → test.
+  `mise.toml` → mutate JSON configs → symlink → sync namshub → lint:fix → test.
 - **`templates/`** — directory whose layout mirrors the output project. Every
   file here is copied verbatim into the scaffolded project at the same relative
   path. Files whose name contains the `.append` marker (e.g.
@@ -196,7 +196,7 @@ rather than replace).
 | Add a new symlink                             | `SETUP_CONFIG.symlinks` (target → array of link paths)     |
 | Change the Node major                         | `NODE_MAJOR` in `setup-next.js`                            |
 | Update agent guidance for scaffolded projects | Edit `templates/AGENTS.append.md`                          |
-| Update testing guidance                       | Edit `templates/docs/TESTING.md`                           |
+| Update this project's testing specifics       | Edit `templates/.claude/rules/testing.md`                  |
 | Update the terminology stub                   | Edit `templates/docs/TERMINOLOGY.md`                       |
 
 After any change, run `npm run test:seed` and then
@@ -207,12 +207,12 @@ its own checks.
 
 - Tabs (not spaces), 80-column line width
 - Biome for JS/TS/CSS/JSON/YAML/Markdown (Markdown wrapped at 80 columns,
-  except `AGENTS.md`, which keeps its line breaks as written); HTML left
-  unformatted
+  except `AGENTS.md`, which keeps its line breaks as written; frontmatter parsed
+  as YAML, so skills and rules keep theirs); HTML left unformatted
 - Biome installed at latest, and `biome.json` brought up to it by
   `biome migrate`; `next` + `react` lint domains on (from create-next-app);
   `noDuplicateTestHooks` off (so single-concern `beforeEach` hooks are allowed —
-  see `templates/docs/TESTING.md`); `noSvgWithoutTitle` off for standalone
+  see the ns-testing skill); `noSvgWithoutTitle` off for standalone
   `.svg` files only (their `<img>` alt text names them)
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
@@ -232,4 +232,7 @@ its own checks.
   works for `db:generate` / `db:migrate` out of the box, then imports
   `src/env.ts`
 - Import alias `@/*` → `src/*`
+- namshub synced at scaffold time: its block at the top of `AGENTS.md`, its
+  `ns-*` skills in `.claude/skills/`; Biome and Vitest skip those skills and
+  `.claude/worktrees`, but lint and test the project's own
 - `npm run verify` runs `test → lint:fix → typecheck` (fail-fast on tests)
