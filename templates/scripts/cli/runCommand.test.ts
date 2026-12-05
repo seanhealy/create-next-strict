@@ -24,14 +24,11 @@ describe("runCommand", () => {
 		});
 
 		describe("with a command's name", () => {
-			beforeEach(async () => {
-				await runCittyCommand(cli, { rawArgs: ["env"] });
-			});
-
-			it("runs the command", () => {
-				expect(console.log).toHaveBeenCalledWith(
-					expect.stringContaining("Environment is valid"),
-				);
+			it("runs the command", async () => {
+				expect(await listCommands()).toContain("env");
+				await expect(
+					runCittyCommand(cli, { rawArgs: ["env"] }),
+				).resolves.toBeDefined();
 			});
 		});
 

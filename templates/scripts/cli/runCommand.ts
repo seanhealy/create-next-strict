@@ -25,7 +25,9 @@ export async function listCommands(): Promise<string[]> {
 }
 
 // The listed names are the only ones citty can run, so a name like
-// `../db/index` or `toString` is refused as an unknown command.
+// `../db/index` or `toString` is refused as an unknown command. The record has
+// no prototype, so citty's `in` lookup can't match inherited names like
+// `toString`.
 async function loadCommands(): Promise<SubCommandsDef> {
 	const names = await listCommands();
 	return Object.assign(
@@ -41,5 +43,7 @@ async function importCommand(name: string): Promise<CommandDef> {
 	}
 	// citty names a command in its --help from meta.name, so default it to
 	// the path the command is run by.
-	return { ...command, meta: { name, ...(await command.meta) } };
+	const meta =
+		typeof command.meta === "function" ? command.meta() : command.meta;
+	return { ...command, meta: { name, ...(await meta) } };
 }
