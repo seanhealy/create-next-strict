@@ -14,3 +14,5 @@ conventions and the rubric. This file holds what's specific to this project.
   matchers.
 - `vitest.config.ts` gives tests a placeholder `DATABASE_URL` so `src/env.ts`
   parses. It points nowhere, so tests never reach a real database.
+- Test data factories (Fishery) live in `src/factories/`, one per type, with the
+  type beside its factory.

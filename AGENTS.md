@@ -130,7 +130,7 @@ or real credentials. Use `.env.example` with placeholder values only.
 `create-next-strict` is a single-script CLI tool (`setup-next.js`) that wraps
 Create Next App to scaffold Next.js projects with opinionated strict defaults:
 Biome linting/formatting, Drizzle ORM + Neon PostgreSQL, Vitest + Testing
-Library, mise for Node version pinning, and Zed editor settings.
+Library + Fishery, mise for Node version pinning, and Zed editor settings.
 
 The script also appends its guidance to the `AGENTS.md` that create-next-app
 writes (symlinked as `CLAUDE.md` and `.github/copilot-instructions.md`) inside
@@ -220,7 +220,8 @@ its own checks.
   `.svg` files only (their `<img>` alt text names them)
 - Named exports preferred (default exports only for pages/layouts)
 - Function declarations for components (not arrow functions)
-- Vitest + Testing Library for unit/component tests
+- Vitest + Testing Library for unit/component tests; Fishery factories for test
+  data (`src/factories/`)
 - Repository pattern for database access (`src/db/repositories/`); Biome's
   `noRestrictedImports` stops code outside `src/db/` importing the database
   client (`@/db` or a relative path to it)

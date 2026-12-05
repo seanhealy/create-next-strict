@@ -10,6 +10,7 @@ Scaffold a Next.js project with opinionated strict defaults in one command.
 | Router               | App Router with `src/` directory                                                |
 | Linter/Formatter     | [Biome](https://biomejs.dev/) (JS/TS/CSS/JSON/YAML/Markdown)                    |
 | Testing              | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
+| Test data            | [Fishery](https://github.com/thoughtbot/fishery) factories                      |
 | Database             | [Neon](https://neon.com/) (Serverless Postgres)                                 |
 | ORM                  | [Drizzle ORM](https://orm.drizzle.team/)                                        |
 | Environment          | [zod](https://zod.dev/) schema in `src/env.ts`, checked on launch               |
