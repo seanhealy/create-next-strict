@@ -218,8 +218,10 @@ its own checks.
 - Repository pattern for database access (`src/db/repositories/`); Biome's
   `noRestrictedImports` stops code outside `src/db/` importing the database
   client (`@/db` or a relative path to it)
-- Drizzle uses `neon-serverless` + `Pool` (transactions supported, unlike the
-  HTTP driver)
+- Drizzle: the 1.0 release candidate saved exact until 1.0 is stable, then
+  latest with a caret; on `neon-serverless` + `Pool` (transactions supported,
+  unlike the HTTP driver); relations in
+  `src/db/relations.ts` via `defineRelations`
 - `drizzle.config.ts` calls `loadEnvConfig` from `@next/env` so `.env.local`
   works for `db:generate` / `db:migrate` out of the box
 - Import alias `@/*` → `src/*`

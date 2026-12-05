@@ -5,7 +5,8 @@
 - **Framework:** [Next.js](https://nextjs.org/) (App Router)
 - **Language:** TypeScript
 - **Database:** [Neon](https://neon.tech/) (Serverless Postgres)
-- **ORM:** [Drizzle ORM](https://orm.drizzle.team/)
+- **ORM:** [Drizzle ORM](https://orm.drizzle.team/) 1.0, on the release
+  candidate (`rc` tag) until 1.0 is final
 - **Linter/Formatter:** [Biome](https://biomejs.dev/) for
   JS/TS/CSS/JSON/YAML/Markdown
 - **Testing:** [Vitest](https://vitest.dev/) +
@@ -29,6 +30,7 @@ src/
 ├── db/
 │   ├── index.ts          # Drizzle client + Neon connection
 │   ├── schema.ts         # Table definitions
+│   ├── relations.ts      # Relations for relational queries
 │   └── repositories/     # Repository pattern for DB access
 │       ├── index.ts      # Barrel export
 │       └── example.ts    # Example repository
@@ -55,7 +57,8 @@ src/
 - Never import `db` outside `src/db/` — always go through a repository. Biome's
   `noRestrictedImports` enforces this.
 - Use UUIDs for all database primary keys — never sequential/guessable IDs.
-- Define tables in `src/db/schema.ts` using Drizzle's schema API.
+- Define tables in `src/db/schema.ts` using Drizzle's schema API, and relations
+  in `src/db/relations.ts` with `defineRelations`.
 - Use `npm run db:generate` to create migrations after schema changes, then
   `npm run db:migrate` to apply them.
 
