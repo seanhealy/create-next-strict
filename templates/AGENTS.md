@@ -26,22 +26,22 @@ src/
 │   ├── page.tsx
 │   ├── dashboard/
 │   │   ├── page.tsx
-│   │   └── _components/  # Scoped components, used only by /dashboard
+│   │   └── _components/                         # Scoped components, used only by /dashboard
 │   │       └── <Name>/
-│   │           ├── index.ts      # Re-exports only
+│   │           ├── index.ts
 │   │           ├── <Name>.tsx
 │   │           ├── <Name>.test.tsx
-│   │           ├── _components/  # Sub-components, same shape
-│   │           └── _hooks/       # Hooks used only by <Name>
+│   │           ├── _components/        # Scoped components, same shape
+│   │           └── _hooks/             # Scoped hooks, used only by <Name>
 │   │               └── <useName>/
 │   │                   ├── index.ts
 │   │                   ├── <useName>.ts
 │   │                   └── <useName>.test.ts
 │   └── ...
-├── components/       # Shared components, outside the router
-│   └── <Name>/       # Same shape, including _components/ and _hooks/
-├── hooks/            # Shared hooks
-│   └── <useName>/    # Same shape as a component folder
+├── components/           # Shared components, outside the router
+│   └── <Name>/           # Same shape, including _components/ and _hooks/
+├── hooks/                # Shared hooks
+│   └── <useName>/        # Same shape as a component folder
 ├── db/
 │   ├── index.ts          # Drizzle client + Neon connection
 │   ├── schema.ts         # Table definitions
@@ -64,12 +64,12 @@ src/
   `_components/<Name>/` folder beside it. Inside `src/app` the underscore prefix
   makes it a Next.js private folder, which keeps it out of routing; elsewhere it
   marks the folder as private to its parent.
-- **Scoped hooks**, used by only one component, go in a `_hooks/<useName>/`
-  folder inside that component's folder. **Shared hooks**, used by more than one
-  component, go in `src/hooks/<useName>/`.
-- **One folder per component or hook.** The source lives in `<Name>.tsx` (or
-  `<useName>.ts`) with its test beside it, and `index.ts` only re-exports it.
-  Children nest the same way, recursively.
+- **Scoped hooks**, used by only one page or component, go in a
+  `_hooks/<useName>/` folder beside it. **Shared hooks**, used by more than one
+  page or component, go in `src/hooks/<useName>/`.
+- **One folder per component or hook**, as a directory module (see Coding
+  Conventions): the source in `<Name>.tsx` or `<useName>.ts`, its test beside
+  it. Children nest the same way, recursively.
 
 ## Database & Repository Pattern
 
