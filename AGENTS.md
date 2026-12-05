@@ -234,5 +234,5 @@ its own checks.
 - Import alias `@/*` → `src/*`
 - namshub synced at scaffold time: its block at the top of `AGENTS.md`, its
   `ns-*` skills in `.claude/skills/`; Biome and Vitest skip those skills and
-  `.claude/worktrees`, but see the project's own skills
+  `.claude/worktrees`, but lint and test the project's own
 - `npm run verify` runs `test → lint:fix → typecheck` (fail-fast on tests)

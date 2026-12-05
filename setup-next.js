@@ -44,10 +44,8 @@ const DATABASE_CLIENT_IMPORTS = [
 const AGENTS_FILES = "**/AGENTS.md";
 
 // Writes the namshub block into AGENTS.md and the shared ns-* skills into
-// .claude/skills/. Git is told not to prompt, so a failed clone exits instead
-// of waiting for a username.
-const NAMSHUB_SYNC_CMD =
-	"GIT_TERMINAL_PROMPT=0 npx --yes github:seanhealy/namshub";
+// .claude/skills/.
+const NAMSHUB_SYNC_CMD = "npx --yes github:seanhealy/namshub";
 
 // Paths namshub and Claude Code write, which the project doesn't own: the
 // synced ns-* skills and Claude's worktrees.
