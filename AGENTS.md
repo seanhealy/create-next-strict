@@ -170,6 +170,15 @@ CI (`.github/workflows/verify.yml`) runs both on every pull request and push to
 `main`: `npm run lint` and `npm test` in one job, and `npm run test:seed` then
 `cd test-app && npm run verify` in another.
 
+### Releasing
+
+Bump `version` in `package.json`, merge it, then tag the merge commit `vX.Y.Z`
+and push the tag. `.github/workflows/publish.yml` runs the verify checks and
+publishes to npm through trusted publishing (no stored token). It fails if the
+tag differs from `v` plus the `package.json` version. The trusted publisher
+(repository plus workflow filename `publish.yml`) must be set up on npmjs.com
+first.
+
 ## Architecture
 
 Two pieces:
