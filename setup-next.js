@@ -175,7 +175,7 @@ const SETUP_CONFIG = {
 			packageJson.scripts["test:watch"] = "vitest";
 			packageJson.scripts.cli = "tsx scripts/cli/cli.ts";
 			packageJson.scripts.console = "tsx scripts/console.ts";
-			packageJson.scripts.typecheck = "tsc --noEmit";
+			packageJson.scripts.typecheck = "next typegen && tsc --noEmit";
 			packageJson.scripts.verify =
 				"npm run test && npm run lint:fix && npm run typecheck";
 
