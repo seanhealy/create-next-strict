@@ -200,7 +200,8 @@ const SETUP_CONFIG = {
 
 	// Plain-text file modifications: source in, source out. create-next-app has
 	// no flag for typed routes, and an append lands after `export default`, so
-	// the config object is edited in place.
+	// the config object is edited in place. The placeholder comment goes too,
+	// since it would sit below a real option.
 	textModifications: {
 		"next.config.ts": (source) => {
 			if (/\btypedRoutes\s*:/.test(source)) return source;
@@ -208,10 +209,9 @@ const SETUP_CONFIG = {
 			if (!configStart.test(source)) {
 				throw new Error('no "const nextConfig: NextConfig = {" to edit');
 			}
-			return source.replace(
-				configStart,
-				(match) => `${match}\ntypedRoutes: true,`,
-			);
+			return source
+				.replace(/\n[ \t]*\/\* config options here \*\//, "")
+				.replace(configStart, (match) => `${match}\ntypedRoutes: true,`);
 		},
 	},
 
